@@ -1,0 +1,51 @@
+# Command-line front end to the Xcode toolchain, so day-to-day work needs no
+# Xcode GUI. `make help` lists the targets.
+
+PROJECT     := Swarabhyas.xcodeproj
+SCHEME      := Swarabhyas
+BUNDLE_ID   := io.github.rao94583.Swarabhyas
+SIMULATOR   ?= iPhone 17
+# Name or UDID of your iPhone, as shown by `make devices`.
+DEVICE      ?=
+CONFIG      ?= Release
+BUILD_DIR   := build
+XCODEBUILD  := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(BUILD_DIR) -quiet
+
+.PHONY: help test test-sim build sim device devices clean
+
+help:
+	@echo "make test                 core unit tests on the Mac (fast)"
+	@echo "make test-sim             core unit tests on the iOS simulator"
+	@echo "make build                build the app for the simulator"
+	@echo "make sim                  build, install and launch in the simulator ($(SIMULATOR))"
+	@echo "make devices              list connected iPhones"
+	@echo "make device DEVICE=name   build ($(CONFIG)), install and launch on an iPhone"
+	@echo "make clean"
+
+test:
+	cd SwarabhyasCore && swift test
+
+test-sim:
+	cd SwarabhyasCore && xcodebuild -scheme SwarabhyasCore -derivedDataPath ../$(BUILD_DIR)/core \
+		-destination 'platform=iOS Simulator,name=$(SIMULATOR)' -quiet test
+
+build:
+	$(XCODEBUILD) -configuration Debug -destination 'platform=iOS Simulator,name=$(SIMULATOR)' build
+
+sim: build
+	xcrun simctl bootstatus '$(SIMULATOR)' -b
+	open -a Simulator 2>/dev/null || true
+	xcrun simctl install '$(SIMULATOR)' $(BUILD_DIR)/Build/Products/Debug-iphonesimulator/Swarabhyas.app
+	xcrun simctl launch '$(SIMULATOR)' $(BUNDLE_ID)
+
+devices:
+	xcrun devicectl list devices
+
+device:
+	@test -n "$(DEVICE)" || { echo "Set DEVICE=<name or UDID> (see make devices)"; exit 1; }
+	$(XCODEBUILD) -configuration $(CONFIG) -destination 'generic/platform=iOS' -allowProvisioningUpdates build
+	xcrun devicectl device install app --device '$(DEVICE)' $(BUILD_DIR)/Build/Products/$(CONFIG)-iphoneos/Swarabhyas.app
+	xcrun devicectl device process launch --device '$(DEVICE)' $(BUNDLE_ID)
+
+clean:
+	rm -rf $(BUILD_DIR) SwarabhyasCore/.build

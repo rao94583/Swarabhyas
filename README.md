@@ -1,0 +1,133 @@
+# Swarabhyas — स्वराभ्यास
+
+*Listen. Repeat. Master.* Melodic practice by ear.
+
+A native iPhone app for practicing finger transitions, melodic fluency and
+rhythmic accuracy on a wind instrument (initially the Roland Aerophone
+Brisa). Pick an exercise and it loops indefinitely with a metronome, either
+continuously (**play along**) or phrase by phrase with an equally long gap
+for you to echo it (**call and response**). Audio is the interface; there is
+no notation to read. Offline, no account, no microphone. See
+[SPEC.md](SPEC.md) for the full specification.
+
+Swift 6, SwiftUI, AVAudioEngine; iOS 17 or later; no third-party
+dependencies.
+
+```sh
+make test                      # core unit tests on the Mac, ~15 s
+make sim                       # build and launch in the iOS simulator
+make devices                   # list connected iPhones
+make device DEVICE="Rao's iPhone"   # build (Release), install and launch on the phone
+make help
+```
+
+## Layout
+
+| Path | What |
+|---|---|
+| `SwarabhyasCore/` | Swift package with no AVFoundation dependency: exercise model, built-in exercises, loop layout, PCM renderer, and their tests. |
+| `SwarabhyasCore/Sources/SwarabhyasCore/Exercises.swift` | **The exercises.** Edit the note-name strings to change or add exercises. |
+| `Swarabhyas/` | The iOS app: `LoopPlayer` (AVAudioEngine and audio session), `PracticeModel` (state and persistence), SwiftUI views, assets. |
+| `Swarabhyas.xcodeproj` | Xcode project. The `Swarabhyas/` folder is synchronized: new files in it are picked up automatically, so the project file rarely needs editing. |
+| `Design/` | Icon master (`AppIcon.svg`) and the exported PNG. |
+
+## How the audio works
+
+1. An `Exercise` is a list of phrases; each phrase is a list of notes or rests
+   with durations in integer ticks (480 per beat).
+2. `Loop` lays out one repetition for the chosen mode. In call and response,
+   each phrase is followed by a silent interval of the same length.
+3. `Renderer` turns the loop into two mono `[Float]` buffers of identical
+   length at the output sample rate: melody (sine plus two weak harmonics,
+   10 ms attack, 30 ms release) and metronome (short high pings, accented at
+   the start of each phrase and response). Every note and click boundary is
+   computed from its absolute tick position, rounded to the nearest frame, so
+   errors never accumulate. The loop length is off by at most half a sample.
+4. `LoopPlayer` copies the buffers into two `AVAudioPlayerNode`s, schedules
+   each with `.loops`, and starts both at the same host time. Because they
+   are the same length and share a clock, they stay in sync indefinitely.
+   The volume sliders set node volumes, so no re-rendering is needed.
+5. The beat dots and note highlight read the player's sample position (minus
+   output latency, so they match what you hear over Bluetooth too). They
+   never affect timing.
+
+Changing exercise, tempo, mode or transposition re-renders and restarts at
+beat zero, as the spec allows for the MVP. Rendering runs off the main
+thread, and a generation counter discards renders made obsolete by a later
+change.
+
+## Working without the Xcode GUI
+
+Xcode must be **installed**: it provides the compiler, the iOS SDK, the
+simulator and the command-line tools that the Makefile uses. Day-to-day work
+does not require opening it.
+
+**Editor.** In VS Code, install the official *Swift* extension
+(`swiftlang.swift-vscode`). It gives full language support for
+`SwarabhyasCore` out of the box. For completion in the app target as well,
+install [xcode-build-server](https://github.com/SolaWing/xcode-build-server)
+(`brew install xcode-build-server`), run
+`xcode-build-server config -project Swarabhyas.xcodeproj -scheme Swarabhyas`
+once in the repository root, then run `make build`.
+
+**Faster render in Debug.** Debug builds of Swift are unoptimized. Rendering
+the longest loop takes about 1 s in Debug and 20 ms in Release, which is why
+`make device` builds Release by default (`CONFIG=Debug` to override).
+
+## One-time setup for your iPhone
+
+These steps happen once, or once a year when the certificate renews:
+
+1. **Sign in to Xcode** (the one GUI step). Open Xcode, then go to
+   Settings → Accounts → + and add your Apple ID (team `TVAU2SQAM3`). This lets
+   `xcodebuild -allowProvisioningUpdates` create your *Apple Development*
+   certificate and a provisioning profile for
+   `io.github.rao94583.Swarabhyas` automatically. Your keychain currently holds
+   only a *Developer ID* certificate, which is for Mac distribution and can't
+   sign iPhone builds. You can quit Xcode afterwards.
+2. **Connect the iPhone** by USB, unlock it, and tap *Trust*.
+3. **Enable Developer Mode** on the phone: Settings → Privacy & Security →
+   Developer Mode, then restart the phone. The option appears only after the
+   phone has been connected to a Mac with Xcode.
+4. Run `make devices`, then `make device DEVICE="<name>"`. After the first
+   install over USB, the phone can also be reached over Wi-Fi on the same
+   network.
+
+The app is never submitted to the App Store. With a paid developer account,
+the development profile is valid for a year. Reinstalling with
+`make device` refreshes it.
+
+## Settings and behavior
+
+- Tempo is 30–180 BPM (default 60), in steps of ±1 or ±5, with 60/90/120
+  presets. Button presses repeat while held.
+- Transposition is ±11 semitones and −2…+1 octaves. The default Sa is C4 at
+  A4 = 440 Hz. Set the Brisa to the same sounding pitch.
+- Note display is hidden by default and can show sargam (relative to Sa) or
+  Western names (sounding pitch), with the current note highlighted. In a
+  response interval, it highlights the note you should be playing.
+- *Keep screen on while playing* (default on) stops auto-lock during practice.
+  You can still lock the phone, and playback continues in the background.
+- Exercise, tempo, mode, transposition, volumes and display options are
+  saved.
+- Interruptions such as calls or Siri stop playback, which resumes if iOS
+  says to. Unplugging headphones stops playback. An output change, such as a
+  Bluetooth device with a different sample rate, re-renders and restarts.
+
+For development, `xcrun simctl launch booted io.github.rao94583.Swarabhyas -autoplay YES`
+starts playing immediately on launch.
+
+## Verification status
+
+- `make test`: 23 tests pass, on the Mac and on the iOS simulator
+  (`make test-sim`). They cover MIDI frequency, note parsing, phrase
+  durations, the silent melody channel in response intervals, click
+  placement and accents, loop frame counts at 30/60/73/90/120/180 BPM at
+  44.1 and 48 kHz, quiet loop edges, no discontinuity across the loop seam,
+  and transposition (pitch measured from the rendered PCM).
+- The app builds with no warnings under Swift 6 strict concurrency. It
+  launches in the simulator, plays, and the beat and response display
+  tracks the playback position.
+- **Not yet verified:** anything on a physical iPhone, including signing,
+  sound quality, loop seams by ear over many repeats, Bluetooth, lock screen
+  and background playback, interruptions, and persistence across launches.

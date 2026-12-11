@@ -1,0 +1,44 @@
+import Testing
+@testable import SwarabhyasCore
+
+struct PitchTests {
+    @Test func frequencies() {
+        #expect(Pitch.frequency(midi: 69) == 440)
+        #expect(Pitch.frequency(midi: 81) == 880)
+        #expect(abs(Pitch.frequency(midi: 60) - 261.6256) < 0.0001)
+        #expect(abs(Pitch.frequency(midi: 60, a4: 432) - 256.8687) < 0.0001)
+    }
+
+    @Test func parsesNoteNames() throws {
+        #expect(try Pitch.midi("C4") == 60)
+        #expect(try Pitch.midi("C5") == 72)
+        #expect(try Pitch.midi("A4") == 69)
+        #expect(try Pitch.midi("F#4") == 66)
+        #expect(try Pitch.midi("Bb4") == 70)
+        #expect(try Pitch.midi("Eb4") == 63)
+        #expect(try Pitch.midi("B3") == 59)
+        #expect(try Pitch.midi("C-1") == 0)
+    }
+
+    @Test(arguments: ["", "H4", "C", "C#", "4C", "Cx4"])
+    func rejectsBadNoteNames(name: String) {
+        #expect(throws: Pitch.ParseError.invalidNoteName(name)) { try Pitch.midi(name) }
+    }
+
+    @Test func namesNotes() {
+        #expect(Pitch.name(midi: 60) == "C4")
+        #expect(Pitch.name(midi: 61) == "C#4")
+        #expect(Pitch.name(midi: 59) == "B3")
+        #expect(Pitch.name(midi: 0) == "C-1")
+    }
+
+    @Test func sargam() {
+        #expect(Pitch.sargam(midi: 60) == "S")
+        #expect(Pitch.sargam(midi: 63) == "g")
+        #expect(Pitch.sargam(midi: 66) == "M")
+        #expect(Pitch.sargam(midi: 67) == "P")
+        #expect(Pitch.sargam(midi: 72) == "S\u{0307}")
+        #expect(Pitch.sargam(midi: 59) == "N\u{0323}")
+        #expect(Pitch.sargam(midi: 62, sa: 62) == "S")
+    }
+}
