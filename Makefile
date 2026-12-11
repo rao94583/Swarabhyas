@@ -34,7 +34,8 @@ build:
 
 sim: build
 	xcrun simctl bootstatus '$(SIMULATOR)' -b
-	open -a Simulator 2>/dev/null || true
+	# Xcode 27 replaced Simulator.app with Device Hub, which shows simulator screens.
+	open "$$(xcode-select -p)/../Applications/DeviceHub.app"
 	xcrun simctl install '$(SIMULATOR)' $(BUILD_DIR)/Build/Products/Debug-iphonesimulator/Swarabhyas.app
 	xcrun simctl launch '$(SIMULATOR)' $(BUNDLE_ID)
 

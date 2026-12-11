@@ -70,6 +70,12 @@ install [xcode-build-server](https://github.com/SolaWing/xcode-build-server)
 `xcode-build-server config -project Swarabhyas.xcodeproj -scheme Swarabhyas`
 once in the repository root, then run `make build`.
 
+**Seeing the simulator.** Xcode 27 has no separate Simulator app. Simulator
+screens appear in **Device Hub**
+(`/Applications/Xcode.app/Contents/Applications/DeviceHub.app`), which
+`make sim` opens. Select the booted simulator in its sidebar to see and use
+the app.
+
 **Faster render in Debug.** Debug builds of Swift are unoptimized. Rendering
 the longest loop takes about 1 s in Debug and 20 ms in Release, which is why
 `make device` builds Release by default (`CONFIG=Debug` to override).
@@ -85,13 +91,15 @@ These steps happen once, or once a year when the certificate renews:
    `io.github.rao94583.Swarabhyas` automatically. Your keychain currently holds
    only a *Developer ID* certificate, which is for Mac distribution and can't
    sign iPhone builds. You can quit Xcode afterwards.
-2. **Connect the iPhone** by USB, unlock it, and tap *Trust*.
+2. **Pair the iPhone** in Device Hub (Xcode → Open Developer Tool → Device
+   Hub). Either connect it by cable, tap *Trust* and click *Pair*, or, on
+   iOS 27 and later, choose + → Pair Nearby Device… with both on the same
+   Wi-Fi.
 3. **Enable Developer Mode** on the phone: Settings → Privacy & Security →
-   Developer Mode, then restart the phone. The option appears only after the
-   phone has been connected to a Mac with Xcode.
-4. Run `make devices`, then `make device DEVICE="<name>"`. After the first
-   install over USB, the phone can also be reached over Wi-Fi on the same
-   network.
+   Developer Mode, then restart the phone. The option appears only after
+   pairing has started.
+4. Run `make devices`, then `make device DEVICE="<name>"`. Once paired, the
+   phone is reachable over Wi-Fi on the same network.
 
 The app is never submitted to the App Store. With a paid developer account,
 the development profile is valid for a year. Reinstalling with
