@@ -17,7 +17,7 @@ dependencies.
 make test                      # core unit tests on the Mac, ~15 s
 make sim                       # build and launch in the iOS simulator
 make devices                   # list connected iPhones
-make device DEVICE="Rao's iPhone"   # build (Release), install and launch on the phone
+make device DEVICE=<udid>      # build (Release), install and launch on the phone
 make help
 ```
 
@@ -98,7 +98,8 @@ These steps happen once, or once a year when the certificate renews:
 3. **Enable Developer Mode** on the phone: Settings → Privacy & Security →
    Developer Mode, then restart the phone. The option appears only after
    pairing has started.
-4. Run `make devices`, then `make device DEVICE="<name>"`. Once paired, the
+4. Run `make devices`, then `make device DEVICE=<identifier>` (the UDID
+   column). The first build registers the phone with your team. Once paired, the
    phone is reachable over Wi-Fi on the same network.
 
 The app is never submitted to the App Store. With a paid developer account,

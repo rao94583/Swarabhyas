@@ -5,7 +5,8 @@ PROJECT     := Swarabhyas.xcodeproj
 SCHEME      := Swarabhyas
 BUNDLE_ID   := io.github.rao94583.Swarabhyas
 SIMULATOR   ?= iPhone 17
-# Name or UDID of your iPhone, as shown by `make devices`.
+# Identifier (UDID) of your iPhone, as shown by `make devices`. Building for
+# the specific device also registers it with your developer team.
 DEVICE      ?=
 CONFIG      ?= Release
 BUILD_DIR   := build
@@ -19,7 +20,7 @@ help:
 	@echo "make build                build the app for the simulator"
 	@echo "make sim                  build, install and launch in the simulator ($(SIMULATOR))"
 	@echo "make devices              list connected iPhones"
-	@echo "make device DEVICE=name   build ($(CONFIG)), install and launch on an iPhone"
+	@echo "make device DEVICE=udid   build ($(CONFIG)), install and launch on an iPhone"
 	@echo "make clean"
 
 test:
@@ -43,8 +44,8 @@ devices:
 	xcrun devicectl list devices
 
 device:
-	@test -n "$(DEVICE)" || { echo "Set DEVICE=<name or UDID> (see make devices)"; exit 1; }
-	$(XCODEBUILD) -configuration $(CONFIG) -destination 'generic/platform=iOS' -allowProvisioningUpdates build
+	@test -n "$(DEVICE)" || { echo "Set DEVICE=<UDID> (see make devices)"; exit 1; }
+	$(XCODEBUILD) -configuration $(CONFIG) -destination 'platform=iOS,id=$(DEVICE)' -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 	xcrun devicectl device install app --device '$(DEVICE)' $(BUILD_DIR)/Build/Products/$(CONFIG)-iphoneos/Swarabhyas.app
 	xcrun devicectl device process launch --device '$(DEVICE)' $(BUNDLE_ID)
 
