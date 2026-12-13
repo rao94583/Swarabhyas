@@ -119,6 +119,20 @@ the development profile is valid for a year. Reinstalling with
   onset, so repeated notes are visible. Names are sargam (Sa Re Ga…, with
   Bhatkhande komal/tivra lines and octave dots, relative to Sa) or Western
   (sounding pitch), selectable in Settings; sargam is the default.
+- **Scoring with a MIDI instrument.** Tap the keyboard icon at the top left
+  to connect a Bluetooth MIDI instrument (a green dot shows it's connected),
+  and calibrate once in Settings → Scoring by playing on each of 16 clicks.
+  While playing, a strip at the top shows the last phrase you played, one
+  mark per note: green on time, orange right note but early or late, red
+  wrong (filled) or missed (hollow). Each mark sits on a tick at the exact
+  time and moves left or right by the size of the timing error; the shaded
+  band is what counts as on time (within 40 ms, or a quarter of the note at
+  fast tempos). In echo mode the response intervals are scored; in play
+  along, every phrase. After you stop, a summary shows notes right, on time,
+  average timing and consistency, the transitions that went wrong most
+  often, and suggests 5 BPM faster after a clean session. Expected notes are
+  at sounding pitch, so the instrument's transposition must match the app's.
+  The scoring logic is in `SwarabhyasCore/Sources/SwarabhyasCore/Performance.swift`.
 - *Keep screen on while playing* (default on) stops auto-lock during practice.
   You can still lock the phone, and playback continues in the background.
 - Exercise, tempo, mode, transposition, volumes and display options are

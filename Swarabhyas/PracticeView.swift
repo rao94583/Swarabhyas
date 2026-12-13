@@ -6,6 +6,7 @@ import SwiftUI
 struct PracticeView: View {
     @Environment(PracticeModel.self) private var model
     @State private var showingSettings = false
+    @State private var showingBluetooth = false
 
     var body: some View {
         if model.isPlaying {
@@ -16,7 +17,8 @@ struct PracticeView: View {
     }
 
     private var exerciseList: some View {
-        NavigationStack {
+        @Bindable var model = model
+        return NavigationStack {
             List(model.exercises) { exercise in
                 ExerciseRow(exercise: exercise,
                             isSelected: exercise.id == model.selectedID,
@@ -27,12 +29,33 @@ struct PracticeView: View {
             .listStyle(.plain)
             .navigationTitle("Swarabhyas")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingBluetooth = true
+                    } label: {
+                        // A green dot shows that an instrument is connected.
+                        Image(systemName: "pianokeys")
+                            .overlay(alignment: .topTrailing) {
+                                if model.midi.isConnected {
+                                    Circle().fill(.green).frame(width: 8, height: 8).offset(x: 5, y: -5)
+                                }
+                            }
+                    }
+                    .accessibilityLabel(model.midi.sourceNames.first.map { "Instrument: \($0)" } ?? "Connect instrument")
+                    .accessibilityHint("Connect a Bluetooth MIDI instrument to score your playing")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "slider.horizontal.3") { showingSettings = true }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ControlPanel()
+            }
+            .sheet(isPresented: $showingBluetooth) {
+                BluetoothMIDIPanel()
+            }
+            .sheet(item: $model.summary) { summary in
+                SummaryView(summary: summary)
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()

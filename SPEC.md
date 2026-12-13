@@ -57,8 +57,11 @@ The patterns above are starter content; not necessarily identical to previously 
 5. Verify volume changes, interruption handling, background/lock-screen playback, and persistence on device. Do not claim physical-device verification unless performed.
 6. App functions offline and requires no account or microphone access.
 
+## Performance scoring (requested by owner)
+Score the player's notes received as MIDI from a Bluetooth instrument (Brisa sends MIDI at sounding pitch while playing its own sound; tongued repeats each send a note-on). No microphone. Score response intervals in echo mode and every phrase in play-along. Per note: on time (within 40 ms or a quarter of the note, whichever is smaller), early, late, wrong note, missed; plus extra notes. While playing, show a strip of the last scored phrase: one mark per note, color for the outcome and horizontal offset for the timing error. After stopping, show a session summary: notes right, on time, mean timing and consistency, worst transitions, and a faster-tempo suggestion after a clean session. One-time latency calibration by playing along with clicks. Keep the scoring independent of the note source so a microphone pitch tracker can feed it later.
+
 ## Later enhancements (not MVP blockers)
-Custom exercise editor using note names or sargam; scale variants; automatic tempo ramp at loop boundaries; configurable phrase length, rhythmic subdivisions and syncopation; practice history and per-exercise maximum clean tempo; optional lock-screen media controls; export/import exercise JSON. Avoid automatic performance scoring until explicitly requested.
+Custom exercise editor using note names or sargam; scale variants; automatic tempo ramp at loop boundaries; configurable phrase length, rhythmic subdivisions and syncopation; practice history and per-exercise maximum clean tempo; optional lock-screen media controls; export/import exercise JSON. Scoring beyond the section above (e.g. microphone input) awaits owner request.
 
 ## Implementation sequence
 Create minimal Xcode SwiftUI project and tests; implement model and pure PCM renderer first; test timing; connect AVAudioEngine and audio session; build exercise list and controls; add persistence and background handling; verify on device. Keep README with build/signing instructions. Ask owner before major scope changes. Initial UI style, deployment target, tempo bounds and phrase grouping are proposed defaults, not fixed owner requirements.

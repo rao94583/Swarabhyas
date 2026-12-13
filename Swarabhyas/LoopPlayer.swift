@@ -48,8 +48,10 @@ final class LoopPlayer {
     }
 
     /// Renders `loop` off the main thread and starts it from beat zero,
-    /// replacing whatever was playing.
-    func play(_ loop: Loop, tempo: Int, transpose: Int) async throws {
+    /// replacing whatever was playing. Returns the rendered loop, or nil if
+    /// another play or stop superseded this one while it was rendering.
+    @discardableResult
+    func play(_ loop: Loop, tempo: Int, transpose: Int) async throws -> RenderedLoop? {
         generation += 1
         let myGeneration = generation
         try activateSession()
@@ -57,8 +59,9 @@ final class LoopPlayer {
         let rendered = await Task.detached(priority: .userInitiated) {
             Renderer.render(loop, settings: settings)
         }.value
-        guard myGeneration == generation else { return }  // superseded meanwhile
+        guard myGeneration == generation else { return nil }  // superseded meanwhile
         try start(rendered)
+        return rendered
     }
 
     func stop() {
@@ -74,13 +77,24 @@ final class LoopPlayer {
     /// latency so the display matches what is heard, including over Bluetooth.
     /// Derived from the audio clock; nothing is scheduled from it.
     func position() -> Loop.Position? {
-        guard isPlaying, let current,
-              let nodeTime = melodyNode.lastRenderTime,
+        guard let current, let frame = heardFrame(atHostTime: mach_absolute_time()), frame >= 0
+        else { return nil }
+        return current.position(atFrame: frame)
+    }
+
+    /// The frame of the loop (counted from the start of playback, not
+    /// wrapped) that was being heard at a host time, such as a MIDI
+    /// timestamp. Extrapolates from the latest render time, so it follows
+    /// the audio clock rather than drifting from it.
+    func heardFrame(atHostTime hostTime: UInt64) -> Int? {
+        guard isPlaying,
+              let nodeTime = melodyNode.lastRenderTime, nodeTime.isHostTimeValid,
               let playerTime = melodyNode.playerTime(forNodeTime: nodeTime)
         else { return nil }
-        let latency = AVAudioSession.sharedInstance().outputLatency * playerTime.sampleRate
-        let frame = Int(playerTime.sampleTime) - Int(latency)
-        return frame < 0 ? nil : current.position(atFrame: frame)
+        let rate = playerTime.sampleRate
+        let elapsed = AVAudioTime.seconds(forHostTime: hostTime) - AVAudioTime.seconds(forHostTime: nodeTime.hostTime)
+        let latency = AVAudioSession.sharedInstance().outputLatency
+        return Int((Double(playerTime.sampleTime) + (elapsed - latency) * rate).rounded())
     }
 
     // MARK: - Engine

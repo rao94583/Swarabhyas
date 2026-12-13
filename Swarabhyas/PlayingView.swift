@@ -21,6 +21,10 @@ struct PlayingView: View {
                         .scaleEffect(pulse(position))
                 }
                 VStack {
+                    if model.midi.isConnected {
+                        ResultStrip(result: model.lastResult)
+                            .padding(.top, 24)
+                    }
                     Spacer()
                     Button(action: model.stop) {
                         Image(systemName: "stop.fill")
@@ -43,6 +47,63 @@ struct PlayingView: View {
         guard let ticks = position?.ticksIntoNote else { return 1 }
         let ms = Double(ticks) * 60_000 / Double(model.tempo * ticksPerBeat)
         return 1 + 0.08 * max(0, 1 - ms / 150)
+    }
+}
+
+/// How the last scored phrase went, one mark per note. Each mark sits on a
+/// tick at the exact time and moves left (early) or right (late) by the size
+/// of the error; the shaded band around the tick is what counts as on time.
+/// Green: on time. Orange: right note, early or late. Red: wrong note
+/// (filled) or missed (hollow).
+private struct ResultStrip: View {
+    let result: SegmentResult?
+
+    private let mark: CGFloat = 12
+
+    /// Wide enough to show the timing error, narrow enough for 12 notes.
+    private var cell: CGFloat { min(36, 340 / CGFloat(max(result?.notes.count ?? 1, 1))) }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array((result?.notes ?? []).enumerated()), id: \.offset) { _, note in
+                noteCell(note)
+            }
+            if let extras = result?.extraNotes, extras > 0 {
+                Text("+\(extras)")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.red)
+                    .padding(.leading, 4)
+                    .accessibilityLabel("\(extras) extra notes")
+            }
+        }
+        .frame(height: 24)
+        .animation(.easeOut(duration: 0.2), value: result)
+    }
+
+    private func noteCell(_ note: NoteResult) -> some View {
+        // Full deflection at three times the tolerance.
+        let range = 3 * note.toleranceMs
+        let half = cell / 2 - mark / 2
+        let x = note.timingErrorMs.map { CGFloat(max(-1, min(1, $0 / range))) * half } ?? 0
+        return ZStack {
+            Capsule()
+                .fill(Color.brandCream.opacity(0.12))
+                .frame(width: half * 2 / 3 + mark, height: mark + 6)
+            Rectangle()
+                .fill(Color.brandCream.opacity(0.35))
+                .frame(width: 1, height: mark + 10)
+            switch note.outcome {
+            case .missed:
+                Circle().strokeBorder(.red, lineWidth: 2).frame(width: mark, height: mark)
+            case .wrongNote:
+                Circle().fill(.red).frame(width: mark, height: mark).offset(x: x)
+            case .early, .late:
+                Circle().fill(.orange).frame(width: mark, height: mark).offset(x: x)
+            case .onTime:
+                Circle().fill(.green).frame(width: mark, height: mark).offset(x: x)
+            }
+        }
+        .frame(width: cell)
     }
 }
 
@@ -88,10 +149,9 @@ private struct NoteName: View {
     }
 
     private func western(_ midi: Int) -> some View {
-        let names = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"]
-        let octave = Int((Double(midi) / 12).rounded(.down)) - 1
+        let (name, octave) = Notation.western(midi)
         return HStack(alignment: .lastTextBaseline, spacing: 4) {
-            Text(names[((midi % 12) + 12) % 12])
+            Text(name)
                 .font(.system(size: size, weight: .semibold, design: .rounded))
             Text("\(octave)")
                 .font(.system(size: size * 0.4, weight: .medium, design: .rounded))

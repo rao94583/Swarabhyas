@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PracticeModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var showingCalibration = false
 
     var body: some View {
         @Bindable var model = model
@@ -37,10 +38,23 @@ struct SettingsView: View {
                     Toggle("Keep screen on while playing", isOn: $model.keepScreenOn)
                 }
 
+                Section {
+                    LabeledContent("Instrument", value: model.midi.sourceNames.first ?? "Not connected")
+                    LabeledContent("Latency", value: model.latencyOffsetMs.map { "\(Int($0.rounded())) ms" } ?? "Not calibrated")
+                    Button("Calibrate…") { showingCalibration = true }
+                } header: {
+                    Text("Scoring")
+                } footer: {
+                    Text("With a MIDI instrument connected, your notes are checked against the exercise. Calibrate once by playing along with clicks, so that timing isn't judged early or late.")
+                }
+
                 Section("Volume") {
                     LabeledContent("Melody") { Slider(value: $model.melodyVolume, in: 0...1) }
                     LabeledContent("Metronome") { Slider(value: $model.clickVolume, in: 0...1) }
                 }
+            }
+            .sheet(isPresented: $showingCalibration) {
+                CalibrationView()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)

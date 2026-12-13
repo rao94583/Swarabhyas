@@ -8,6 +8,24 @@ enum NotationDisplay: String, CaseIterable {
     case sargam, western
 }
 
+/// What is shown after stopping a session in which MIDI notes were scored.
+struct SessionSummary: Identifiable {
+    let id = UUID()
+    let stats: SessionStats
+    let title: String
+    let tempo: Int
+    let mode: PracticeMode
+    let duration: TimeInterval
+}
+
+enum CalibrationState: Equatable {
+    case idle
+    /// Clicks are playing; `hits` notes have been counted so far.
+    case listening(hits: Int)
+    case done(offsetMs: Double)
+    case failed
+}
+
 /// The app's state: what to practice and how. Settings are saved in
 /// UserDefaults as they change. Changing anything that affects the audio
 /// while playing restarts the loop from beat zero.
@@ -29,12 +47,26 @@ final class PracticeModel {
     var clickVolume: Double { didSet { save(clickVolume, .clickVolume); player.clickVolume = Float(clickVolume) } }
     var notation: NotationDisplay { didSet { save(notation.rawValue, .notation) } }
     var keepScreenOn: Bool { didSet { save(keepScreenOn, .keepScreenOn); updateIdleTimer() } }
+    /// Measured delay of MIDI input relative to the clicks you hear; nil until calibrated.
+    var latencyOffsetMs: Double? { didSet { save(latencyOffsetMs, .latencyOffsetMs) } }
 
     private(set) var isPlaying = false { didSet { updateIdleTimer() } }
     private(set) var errorMessage: String?
+    /// The most recently scored phrase, for the strip on the practice screen.
+    private(set) var lastResult: SegmentResult?
+    /// Set when a scored session stops; the summary sheet clears it.
+    var summary: SessionSummary?
+    private(set) var calibration = CalibrationState.idle
+
+    let midi = MIDIInput()
 
     @ObservationIgnored private let player = LoopPlayer()
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var tracker: PerformanceTracker?
+    @ObservationIgnored private var session = SessionStats()
+    @ObservationIgnored private var sessionStart = Date()
+    @ObservationIgnored private var scoringTask: Task<Void, Never>?
+    @ObservationIgnored private var calibrationFrames: [Int] = []
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -52,10 +84,12 @@ final class PracticeModel {
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
+        latencyOffsetMs = defaults.object(forKey: Key.latencyOffsetMs.rawValue) as? Double
 
         player.melodyVolume = Float(melodyVolume)
         player.clickVolume = Float(clickVolume)
         player.onEvent = { [weak self] event in self?.handle(event) }
+        midi.onNoteOn = { [weak self] pitch, hostTime in self?.noteOn(pitch, hostTime: hostTime) }
         // For development: `-autoplay YES` on the launch command line.
         if defaults.bool(forKey: "autoplay") { play() }
     }
@@ -85,12 +119,15 @@ final class PracticeModel {
     }
 
     func play() {
+        cancelCalibration()
         isPlaying = true
         errorMessage = nil
+        beginSession()
         let loop = Loop(exercise: selected, mode: mode)
         Task {
             do {
-                try await player.play(loop, tempo: tempo, transpose: transpose)
+                guard let rendered = try await player.play(loop, tempo: tempo, transpose: transpose) else { return }
+                tracker = PerformanceTracker(rendered)
             } catch {
                 isPlaying = false
                 errorMessage = "Could not start audio: \(error.localizedDescription)"
@@ -101,6 +138,7 @@ final class PracticeModel {
     func stop() {
         player.stop()
         isPlaying = false
+        endSession()
     }
 
     func adjustTempo(by delta: Int) {
@@ -108,6 +146,101 @@ final class PracticeModel {
     }
 
     func position() -> Loop.Position? { player.position() }
+
+    // MARK: - Calibration
+
+    static let calibrationTempo = 90
+    static let calibrationHits = 16
+
+    /// Plays clicks; the player plays any note on each one.
+    func startCalibration() {
+        stop()
+        calibrationFrames = []
+        calibration = .listening(hits: 0)
+        let loop = Loop(exercise: Calibration.clickTrack, mode: .playAlong)
+        Task {
+            do {
+                try await player.play(loop, tempo: Self.calibrationTempo, transpose: 0)
+            } catch {
+                calibration = .failed
+            }
+        }
+    }
+
+    func cancelCalibration() {
+        guard calibration != .idle else { return }
+        if case .listening = calibration { player.stop() }
+        calibration = .idle
+    }
+
+    func saveCalibration() {
+        if case .done(let offset) = calibration { latencyOffsetMs = offset }
+        calibration = .idle
+    }
+
+    private func calibrationNoteOn(hostTime: UInt64) {
+        guard case .listening = calibration, let frame = player.heardFrame(atHostTime: hostTime) else { return }
+        calibrationFrames.append(frame)
+        let sampleRate = player.outputSampleRate
+        let countIn = Double(Calibration.countInBeats) - 0.4
+        let hits = calibrationFrames.filter {
+            Double($0) >= countIn * 60 * Double(sampleRate) / Double(Self.calibrationTempo)
+        }.count
+        calibration = .listening(hits: hits)
+        guard hits >= Self.calibrationHits else { return }
+        player.stop()
+        if let offset = Calibration.offsetMs(noteOnFrames: calibrationFrames,
+                                             tempo: Self.calibrationTempo, sampleRate: sampleRate) {
+            calibration = .done(offsetMs: offset)
+        } else {
+            calibration = .failed
+        }
+    }
+
+    // MARK: - Scoring
+
+    private func beginSession() {
+        scoringTask?.cancel()
+        tracker = nil
+        session = SessionStats()
+        sessionStart = .now
+        lastResult = nil
+        scoringTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                self?.scoreCompletedPhrases()
+            }
+        }
+    }
+
+    private func endSession() {
+        scoringTask?.cancel()
+        scoringTask = nil
+        scoreCompletedPhrases()
+        tracker = nil
+        if session.notes > 0 {
+            summary = SessionSummary(stats: session, title: selected.title, tempo: tempo, mode: mode,
+                                     duration: Date.now.timeIntervalSince(sessionStart))
+        }
+        session = SessionStats()
+    }
+
+    private func scoreCompletedPhrases() {
+        guard tracker != nil, let frame = player.heardFrame(atHostTime: mach_absolute_time()) else { return }
+        for result in tracker!.advance(toFrame: frame) {
+            session.add(result)
+            lastResult = result
+        }
+    }
+
+    private func noteOn(_ pitch: Int, hostTime: UInt64) {
+        if case .listening = calibration {
+            calibrationNoteOn(hostTime: hostTime)
+        } else if tracker != nil, let frame = player.heardFrame(atHostTime: hostTime) {
+            let offset = Int((latencyOffsetMs ?? 0) * Double(player.outputSampleRate) / 1000)
+            tracker!.noteOn(pitch: pitch, frame: frame - offset)
+        }
+    }
 
     // MARK: - Private
 
@@ -117,8 +250,11 @@ final class PracticeModel {
 
     private func handle(_ event: LoopPlayer.Event) {
         switch event {
+        case _ where calibration != .idle:
+            cancelCalibration()
         case .stopped:
             isPlaying = false
+            endSession()
         case .resumeSuggested, .needsRestart:
             play()
         }
@@ -130,9 +266,10 @@ final class PracticeModel {
 
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
+        case latencyOffsetMs
     }
 
-    private func save(_ value: Any, _ key: Key) {
+    private func save(_ value: Any?, _ key: Key) {
         defaults.set(value, forKey: key.rawValue)
     }
 }
