@@ -124,7 +124,11 @@ the development profile is valid for a year. Reinstalling with
   Note times are corrected by a fixed input delay (Settings → Scoring, default
   15 ms: Bluetooth MIDI on iOS sends every 11.25–15 ms and carries timestamps
   that remove most jitter). It deliberately isn't calibrated by playing along,
-  which would hide your own tendency to be early or late.
+  which would hide your own tendency to be early or late. Instead,
+  *Measure with microphone…* records the instrument's own speaker while you
+  play ten short notes, finds where each sound starts
+  (`SwarabhyasCore/Sources/SwarabhyasCore/Onsets.swift`) and compares that
+  with the MIDI timestamps. The microphone is used only on that screen.
   While playing, a strip at the top shows the last phrase you played, one
   mark per note: green on time, orange right note but early or late, red
   wrong (filled) or missed (hollow). Each mark sits on a tick at the exact
