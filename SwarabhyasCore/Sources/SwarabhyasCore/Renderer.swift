@@ -32,12 +32,17 @@ public struct RenderSettings: Hashable, Sendable {
     /// Semitones added to every written pitch.
     public var transpose: Int
     public var a4: Double
+    /// Also click, more quietly, on each subdivision of the beat that the
+    /// exercise uses: halfway for two notes per beat, thirds for triplets.
+    public var subdivisionClicks: Bool
 
-    public init(tempo: Int, sampleRate: Int, transpose: Int = 0, a4: Double = 440) {
+    public init(tempo: Int, sampleRate: Int, transpose: Int = 0, a4: Double = 440,
+                subdivisionClicks: Bool = false) {
         self.tempo = tempo
         self.sampleRate = sampleRate
         self.transpose = transpose
         self.a4 = a4
+        self.subdivisionClicks = subdivisionClicks
     }
 }
 
@@ -65,6 +70,7 @@ public enum Renderer {
     public static let clickPeak: Float = 0.5
     public static let accentClickGain: Float = 1
     public static let clickGain: Float = 0.6
+    public static let subdivisionClickGain: Float = 0.25
 
     /// Relative amplitudes of the harmonics of the melody tone.
     static let harmonics: [Float] = [1, 0.18, 0.06]
@@ -73,6 +79,7 @@ public enum Renderer {
     static let clickSeconds = 0.025
     static let clickFrequency = 2000.0
     static let accentClickFrequency = 2800.0
+    static let subdivisionClickFrequency = 1500.0
 
     public static func render(_ loop: Loop, settings: RenderSettings) -> RenderedLoop {
         let timing = Timing(tempo: settings.tempo, sampleRate: settings.sampleRate)
@@ -110,16 +117,21 @@ public enum Renderer {
         normalize(&melody, peak: melodyPeak)
 
         // A short decaying ping on every beat; the first beat of each phrase
-        // and of each response interval is accented.
+        // and of each response interval is accented. Optionally a softer,
+        // lower ping on each subdivision.
         let segmentStarts = Set(loop.segments.map(\.startTick))
         let clickLength = Int(clickSeconds * sr)
+        let subdivisions = settings.subdivisionClicks ? loop.exercise.subdivision : 1
         click.withUnsafeMutableBufferPointer { out in
-            for beat in 0..<loop.beats {
-                let tick = beat * ticksPerBeat
-                let accent = segmentStarts.contains(tick)
+            for k in 0..<loop.beats * subdivisions {
+                let tick = k * ticksPerBeat / subdivisions
+                let (frequency, relativeGain) =
+                    k % subdivisions != 0 ? (subdivisionClickFrequency, subdivisionClickGain)
+                    : segmentStarts.contains(tick) ? (accentClickFrequency, accentClickGain)
+                    : (clickFrequency, clickGain)
                 let start = timing.frame(atTick: tick)
-                let step = 2 * Double.pi * (accent ? accentClickFrequency : clickFrequency) / sr
-                let gain = clickPeak * (accent ? accentClickGain : clickGain)
+                let step = 2 * Double.pi * frequency / sr
+                let gain = clickPeak * relativeGain
                 for n in 0..<min(clickLength, frameCount - start) {
                     let decay = exp(-Double(n) / (Double(clickLength) / 5))
                     let fadeOut = 1 - Double(n) / Double(clickLength)

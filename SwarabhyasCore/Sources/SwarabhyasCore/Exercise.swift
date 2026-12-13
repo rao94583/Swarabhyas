@@ -61,6 +61,14 @@ public struct Exercise: Identifiable, Hashable, Sendable, Codable {
     }
 
     public var ticks: Int { phrases.reduce(0) { $0 + $1.ticks } }
+
+    /// How many equal parts the beat divides into so that every note starts
+    /// on one: 2 for two notes per beat, 3 for triplets.
+    public var subdivision: Int {
+        func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+        let unit = phrases.flatMap(\.events).reduce(ticksPerBeat) { gcd($0, $1.ticks) }
+        return ticksPerBeat / unit
+    }
 }
 
 public enum PracticeMode: String, CaseIterable, Sendable, Codable {

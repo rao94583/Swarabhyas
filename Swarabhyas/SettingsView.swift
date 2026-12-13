@@ -56,6 +56,14 @@ struct SettingsView: View {
                     Text("With a MIDI instrument connected, your notes are checked against the exercise. Input delay is how long a note takes to reach the app; 15 ms is typical for Bluetooth MIDI on iPhone.")
                 }
 
+                Section {
+                    Toggle("Subdivision clicks", isOn: $model.subdivisionClicks)
+                } header: {
+                    Text("Metronome")
+                } footer: {
+                    Text("A softer click between the beats, on every note of the exercise: halfway for two notes per beat, in thirds for triplets. Helps keep a steady pulse at slow tempos.")
+                }
+
                 Section("Volume") {
                     LabeledContent("Melody") { Slider(value: $model.melodyVolume, in: 0...1) }
                     LabeledContent("Metronome") { Slider(value: $model.clickVolume, in: 0...1) }

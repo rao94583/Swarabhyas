@@ -51,11 +51,12 @@ final class LoopPlayer {
     /// replacing whatever was playing. Returns the rendered loop, or nil if
     /// another play or stop superseded this one while it was rendering.
     @discardableResult
-    func play(_ loop: Loop, tempo: Int, transpose: Int) async throws -> RenderedLoop? {
+    func play(_ loop: Loop, tempo: Int, transpose: Int, subdivisionClicks: Bool) async throws -> RenderedLoop? {
         generation += 1
         let myGeneration = generation
         try activateSession()
-        let settings = RenderSettings(tempo: tempo, sampleRate: outputSampleRate, transpose: transpose)
+        let settings = RenderSettings(tempo: tempo, sampleRate: outputSampleRate, transpose: transpose,
+                                      subdivisionClicks: subdivisionClicks)
         let rendered = await Task.detached(priority: .userInitiated) {
             Renderer.render(loop, settings: settings)
         }.value

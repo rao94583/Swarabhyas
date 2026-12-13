@@ -47,6 +47,29 @@ struct RendererTests {
         #expect(accented == loop.segments.map { r.timing.frame(atTick: $0.startTick) })
     }
 
+    @Test(arguments: [("scale", 2), ("groups-of-three", 3)])
+    func subdivisionClicks(id: String, subdivision: Int) throws {
+        let exercise = try #require(Exercise.builtIn.first { $0.id == id })
+        #expect(exercise.subdivision == subdivision)
+        let loop = Loop(exercise: exercise, mode: .callAndResponse)
+        var settings = RenderSettings(tempo: 73, sampleRate: 48000)
+        let plain = Renderer.render(loop, settings: settings)
+        settings.subdivisionClicks = true
+        let r = Renderer.render(loop, settings: settings)
+        let expected = (0..<loop.beats * subdivision).map { r.timing.frame(atTick: $0 * ticksPerBeat / subdivision) }
+        #expect(Self.onsets(r.click) == expected)
+        // Subdivision clicks are softer than beat clicks, and the beats are unchanged.
+        for (k, onset) in expected.enumerated() {
+            let peak = r.click[onset..<onset + 200].map(abs).max()!
+            if k % subdivision == 0 {
+                #expect(Array(r.click[onset..<onset + 1200]) == Array(plain.click[onset..<onset + 1200]))
+            } else {
+                #expect(peak < 0.5 * Renderer.clickPeak * Renderer.clickGain)
+            }
+        }
+        #expect(r.melody == plain.melody)
+    }
+
     @Test func melodyNotesStartOnTheirFrames() {
         let loop = Loop(exercise: scale, mode: .playAlong)
         let r = Renderer.render(loop, settings: RenderSettings(tempo: 73, sampleRate: 48000))

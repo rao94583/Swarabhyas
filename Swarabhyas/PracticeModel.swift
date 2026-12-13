@@ -40,6 +40,7 @@ final class PracticeModel {
     var melodyVolume: Double { didSet { save(melodyVolume, .melodyVolume); player.melodyVolume = Float(melodyVolume) } }
     var clickVolume: Double { didSet { save(clickVolume, .clickVolume); player.clickVolume = Float(clickVolume) } }
     var notation: NotationDisplay { didSet { save(notation.rawValue, .notation) } }
+    var subdivisionClicks: Bool { didSet { save(subdivisionClicks, .subdivisionClicks); restartIfPlaying() } }
     var keepScreenOn: Bool { didSet { save(keepScreenOn, .keepScreenOn); updateIdleTimer() } }
     /// How long after you play a note it reaches the app. Bluetooth MIDI on
     /// iOS sends every 11.25-15 ms, so 15 ms is a typical figure.
@@ -77,6 +78,7 @@ final class PracticeModel {
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
+        subdivisionClicks = defaults.bool(forKey: Key.subdivisionClicks.rawValue)
         inputDelayMs = (defaults.object(forKey: Key.inputDelayMs.rawValue) as? Int)
             .map { $0.clamped(to: Self.inputDelayRange) } ?? Self.defaultInputDelayMs
         defaults.removeObject(forKey: "latencyOffsetMs")  // from the old play-along calibration
@@ -120,7 +122,8 @@ final class PracticeModel {
         let loop = Loop(exercise: selected, mode: mode)
         Task {
             do {
-                guard let rendered = try await player.play(loop, tempo: tempo, transpose: transpose) else { return }
+                guard let rendered = try await player.play(loop, tempo: tempo, transpose: transpose,
+                                                                   subdivisionClicks: subdivisionClicks) else { return }
                 tracker = PerformanceTracker(rendered)
             } catch {
                 isPlaying = false
@@ -205,7 +208,7 @@ final class PracticeModel {
 
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
-        case inputDelayMs
+        case inputDelayMs, subdivisionClicks
     }
 
     private func save(_ value: Any?, _ key: Key) {
