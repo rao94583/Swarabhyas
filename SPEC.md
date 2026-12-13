@@ -28,12 +28,12 @@ Swift, SwiftUI, AVFoundation/AVAudioEngine, Xcode and a physical iPhone. The own
 - Keep screen usable during practice; support screen-lock/background playback, interruptions and route changes. Use audio playback session and background audio capability appropriately; no microphone permission needed.
 
 ## Musical content
-Use MIDI pitches (C4=60), with explicit durations in beats. Initial exercises use two notes per beat; each phrase has a whole number of beats. The following are proposed original practice patterns, not transcriptions of film songs. C5 is the upper C. Repeat pairs or short phrases; for longer patterns split into manageable phrases in echo mode. Ensure no unintentional pauses between phrases in play-along mode.
+Use MIDI pitches (C4=60), with explicit durations in beats. Initial exercises use two notes per beat, except Groups of three, which uses triplets; each phrase has a whole number of beats. The following are proposed original practice patterns, not transcriptions of film songs. C5 is the upper C. Repeat pairs or short phrases; for longer patterns split into manageable phrases in echo mode. Ensure no unintentional pauses between phrases in play-along mode.
 
 | Exercise | Phrases (note names; semicolon separates phrases) |
 |---|---|
 | Ascending/descending scale | C4 D4 E4 F4 G4 A4 B4 C5; C5 B4 A4 G4 F4 E4 D4 C4 |
-| Groups of three | C4 D4 E4 D4 E4 F4 E4 F4 G4 F4 G4 A4; G4 A4 B4 A4 B4 C5; C5 B4 A4 B4 A4 G4 G4 F4 E4 F4 E4 D4; E4 D4 C4 D4 C4 D4 |
+| Groups of three (triplets, three notes per beat) | C4 D4 E4 D4 E4 F4 E4 F4 G4 F4 G4 A4; G4 A4 B4 A4 B4 C5; C5 B4 A4 B4 A4 G4 A4 G4 F4 G4 F4 E4; F4 E4 D4 E4 D4 C4 |
 | Skipping notes | C4 E4 D4 F4 E4 G4 F4 A4; G4 B4 A4 C5 C5 A4 B4 G4; A4 F4 G4 E4 F4 D4 E4 C4 |
 | Changing direction | C4 D4 E4 D4 D4 E4 F4 E4; E4 F4 G4 F4 F4 G4 A4 G4; G4 A4 B4 A4 A4 B4 C5 B4 |
 | Chromatic transitions | F4 F#4 F4 F#4; G4 G#4 G4 G#4; A4 Bb4 A4 Bb4; B4 C5 B4 C5; C4 Eb4 C4 Eb4; E4 G#4 E4 G#4 |

@@ -7,18 +7,27 @@ struct ExerciseTests {
         #expect(exercises.count == 5)
         #expect(Set(exercises.map(\.id)).count == exercises.count, "ids must be unique")
         for exercise in exercises {
+            let notesPerBeat = exercise.id == "groups-of-three" ? 3 : 2
             for phrase in exercise.phrases {
                 #expect(phrase.ticks % ticksPerBeat == 0, "\(exercise.id) has a partial beat")
-                #expect(phrase.events.allSatisfy { $0.ticks == ticksPerBeat / 2 })
+                #expect(phrase.events.allSatisfy { $0.ticks == ticksPerBeat / notesPerBeat })
             }
         }
+    }
+
+    @Test func groupsOfThreeAreTripletsUpAndDown() throws {
+        let e = try #require(Exercise.builtIn.first { $0.id == "groups-of-three" })
+        let names = e.phrases.flatMap(\.events).compactMap(\.pitch).map { Pitch.name(midi: $0) }
+        let groups = stride(from: 0, to: names.count, by: 3).map { names[$0..<$0 + 3].joined(separator: " ") }
+        #expect(groups == ["C4 D4 E4", "D4 E4 F4", "E4 F4 G4", "F4 G4 A4", "G4 A4 B4", "A4 B4 C5",
+                           "C5 B4 A4", "B4 A4 G4", "A4 G4 F4", "G4 F4 E4", "F4 E4 D4", "E4 D4 C4"])
     }
 
     @Test func phraseDurations() throws {
         let byID = Dictionary(uniqueKeysWithValues: Exercise.builtIn.map { ($0.id, $0) })
         let beats = { (id: String) in try #require(byID[id]).phrases.map { $0.ticks / ticksPerBeat } }
         #expect(try beats("scale") == [4, 4])
-        #expect(try beats("groups-of-three") == [6, 3, 6, 3])
+        #expect(try beats("groups-of-three") == [4, 2, 4, 2])
         #expect(try beats("skipping-notes") == [4, 4, 4])
         #expect(try beats("changing-direction") == [4, 4, 4])
         #expect(try beats("chromatic") == [2, 2, 2, 2, 2, 2])
@@ -51,13 +60,13 @@ struct LoopTests {
     }
 
     @Test func callAndResponseAddsEqualSilence() {
-        let exercise = Exercise.builtIn[1]  // groups of three: 6, 3, 6, 3 beats
+        let exercise = Exercise.builtIn[1]  // groups of three: 4, 2, 4, 2 beats
         let loop = Loop(exercise: exercise, mode: .callAndResponse)
-        #expect(loop.beats == 36)
+        #expect(loop.beats == 24)
         #expect(loop.segments.map(\.kind) == [.call, .response, .call, .response, .call, .response, .call, .response])
-        #expect(loop.segments.map(\.beats) == [6, 6, 3, 3, 6, 6, 3, 3])
+        #expect(loop.segments.map(\.beats) == [4, 4, 2, 2, 4, 4, 2, 2])
         // Second phrase starts after the first phrase and its response.
-        #expect(loop.notes[12].startTick == 12 * ticksPerBeat)
+        #expect(loop.notes[12].startTick == 8 * ticksPerBeat)
     }
 
     @Test func positions() {
