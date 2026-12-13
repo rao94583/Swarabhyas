@@ -4,7 +4,6 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PracticeModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var showingCalibration = false
 
     var body: some View {
         @Bindable var model = model
@@ -43,21 +42,24 @@ struct SettingsView: View {
                     if let note = model.midi.lastNote {
                         LabeledContent("Last note received", value: "\(model.noteText(note)) · \(Notation.western(note).name)\(Notation.western(note).octave) · MIDI \(note)")
                     }
-                    LabeledContent("Latency", value: model.latencyOffsetMs.map { "\(Int($0.rounded())) ms" } ?? "Not calibrated")
-                    Button("Calibrate…") { showingCalibration = true }
+                    Stepper(value: $model.inputDelayMs, in: PracticeModel.inputDelayRange, step: 5) {
+                        LabeledContent("Input delay", value: "\(model.inputDelayMs) ms")
+                    }
+                    if model.inputDelayMs != PracticeModel.defaultInputDelayMs {
+                        Button("Reset to \(PracticeModel.defaultInputDelayMs) ms") {
+                            model.inputDelayMs = PracticeModel.defaultInputDelayMs
+                        }
+                    }
                 } header: {
                     Text("Scoring")
                 } footer: {
-                    Text("With a MIDI instrument connected, your notes are checked against the exercise. Calibrate once by playing along with clicks, so that timing isn't judged early or late.")
+                    Text("With a MIDI instrument connected, your notes are checked against the exercise. Input delay is how long a note takes to reach the app; 15 ms is typical for Bluetooth MIDI on iPhone.")
                 }
 
                 Section("Volume") {
                     LabeledContent("Melody") { Slider(value: $model.melodyVolume, in: 0...1) }
                     LabeledContent("Metronome") { Slider(value: $model.clickVolume, in: 0...1) }
                 }
-            }
-            .sheet(isPresented: $showingCalibration) {
-                CalibrationView()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)

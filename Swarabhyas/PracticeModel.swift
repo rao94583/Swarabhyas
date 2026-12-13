@@ -18,14 +18,6 @@ struct SessionSummary: Identifiable {
     let duration: TimeInterval
 }
 
-enum CalibrationState: Equatable {
-    case idle
-    /// Clicks are playing; `hits` notes have been counted so far.
-    case listening(hits: Int)
-    case done(offsetMs: Double)
-    case failed
-}
-
 /// The app's state: what to practice and how. Settings are saved in
 /// UserDefaults as they change. Changing anything that affects the audio
 /// while playing restarts the loop from beat zero.
@@ -35,6 +27,8 @@ final class PracticeModel {
     static let tempoPresets = [60, 90, 120]
     static let transposeRange = -11...11
     static let octaveRange = -2...1
+    static let defaultInputDelayMs = 15
+    static let inputDelayRange = 0...100
 
     let exercises = Exercise.builtIn
 
@@ -47,8 +41,9 @@ final class PracticeModel {
     var clickVolume: Double { didSet { save(clickVolume, .clickVolume); player.clickVolume = Float(clickVolume) } }
     var notation: NotationDisplay { didSet { save(notation.rawValue, .notation) } }
     var keepScreenOn: Bool { didSet { save(keepScreenOn, .keepScreenOn); updateIdleTimer() } }
-    /// Measured delay of MIDI input relative to the clicks you hear; nil until calibrated.
-    var latencyOffsetMs: Double? { didSet { save(latencyOffsetMs, .latencyOffsetMs) } }
+    /// How long after you play a note it reaches the app. Bluetooth MIDI on
+    /// iOS sends every 11.25-15 ms, so 15 ms is a typical figure.
+    var inputDelayMs: Int { didSet { save(inputDelayMs, .inputDelayMs) } }
 
     private(set) var isPlaying = false { didSet { updateIdleTimer() } }
     private(set) var errorMessage: String?
@@ -56,7 +51,6 @@ final class PracticeModel {
     private(set) var lastResult: SegmentResult?
     /// Set when a scored session stops; the summary sheet clears it.
     var summary: SessionSummary?
-    private(set) var calibration = CalibrationState.idle
 
     let midi = MIDIInput()
 
@@ -66,7 +60,6 @@ final class PracticeModel {
     @ObservationIgnored private var session = SessionStats()
     @ObservationIgnored private var sessionStart = Date()
     @ObservationIgnored private var scoringTask: Task<Void, Never>?
-    @ObservationIgnored private var calibrationFrames: [Int] = []
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -84,7 +77,9 @@ final class PracticeModel {
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
-        latencyOffsetMs = defaults.object(forKey: Key.latencyOffsetMs.rawValue) as? Double
+        inputDelayMs = (defaults.object(forKey: Key.inputDelayMs.rawValue) as? Int)
+            .map { $0.clamped(to: Self.inputDelayRange) } ?? Self.defaultInputDelayMs
+        defaults.removeObject(forKey: "latencyOffsetMs")  // from the old play-along calibration
 
         player.melodyVolume = Float(melodyVolume)
         player.clickVolume = Float(clickVolume)
@@ -119,7 +114,6 @@ final class PracticeModel {
     }
 
     func play() {
-        cancelCalibration()
         isPlaying = true
         errorMessage = nil
         beginSession()
@@ -146,56 +140,6 @@ final class PracticeModel {
     }
 
     func position() -> Loop.Position? { player.position() }
-
-    // MARK: - Calibration
-
-    static let calibrationTempo = 90
-    static let calibrationHits = 16
-
-    /// Plays clicks; the player plays any note on each one.
-    func startCalibration() {
-        stop()
-        calibrationFrames = []
-        calibration = .listening(hits: 0)
-        let loop = Loop(exercise: Calibration.clickTrack, mode: .playAlong)
-        Task {
-            do {
-                try await player.play(loop, tempo: Self.calibrationTempo, transpose: 0)
-            } catch {
-                calibration = .failed
-            }
-        }
-    }
-
-    func cancelCalibration() {
-        guard calibration != .idle else { return }
-        if case .listening = calibration { player.stop() }
-        calibration = .idle
-    }
-
-    func saveCalibration() {
-        if case .done(let offset) = calibration { latencyOffsetMs = offset }
-        calibration = .idle
-    }
-
-    private func calibrationNoteOn(hostTime: UInt64) {
-        guard case .listening = calibration, let frame = player.heardFrame(atHostTime: hostTime) else { return }
-        calibrationFrames.append(frame)
-        let sampleRate = player.outputSampleRate
-        let countIn = Double(Calibration.countInBeats) - 0.4
-        let hits = calibrationFrames.filter {
-            Double($0) >= countIn * 60 * Double(sampleRate) / Double(Self.calibrationTempo)
-        }.count
-        calibration = .listening(hits: hits)
-        guard hits >= Self.calibrationHits else { return }
-        player.stop()
-        if let offset = Calibration.offsetMs(noteOnFrames: calibrationFrames,
-                                             tempo: Self.calibrationTempo, sampleRate: sampleRate) {
-            calibration = .done(offsetMs: offset)
-        } else {
-            calibration = .failed
-        }
-    }
 
     // MARK: - Scoring
 
@@ -234,12 +178,9 @@ final class PracticeModel {
     }
 
     private func noteOn(_ pitch: Int, hostTime: UInt64) {
-        if case .listening = calibration {
-            calibrationNoteOn(hostTime: hostTime)
-        } else if tracker != nil, let frame = player.heardFrame(atHostTime: hostTime) {
-            let offset = Int((latencyOffsetMs ?? 0) * Double(player.outputSampleRate) / 1000)
-            tracker!.noteOn(pitch: pitch, frame: frame - offset)
-        }
+        guard tracker != nil, let frame = player.heardFrame(atHostTime: hostTime) else { return }
+        let delay = inputDelayMs * player.outputSampleRate / 1000
+        tracker!.noteOn(pitch: pitch, frame: frame - delay)
     }
 
     // MARK: - Private
@@ -250,8 +191,6 @@ final class PracticeModel {
 
     private func handle(_ event: LoopPlayer.Event) {
         switch event {
-        case _ where calibration != .idle:
-            cancelCalibration()
         case .stopped:
             isPlaying = false
             endSession()
@@ -266,7 +205,7 @@ final class PracticeModel {
 
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
-        case latencyOffsetMs
+        case inputDelayMs
     }
 
     private func save(_ value: Any?, _ key: Key) {

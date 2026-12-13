@@ -229,36 +229,3 @@ public struct SessionStats: Hashable, Sendable {
         notes >= 20 && Double(correctPitch) >= 0.95 * Double(notes) && Double(onTime) >= 0.85 * Double(notes)
     }
 }
-
-public enum Calibration {
-    /// Beats played before the player is expected to join in.
-    public static let countInBeats = 4
-    public static let minimumHits = 8
-
-    /// The median offset, in milliseconds, of note-ons from the nearest beat
-    /// of a click track that starts at frame 0. Notes during the count-in or
-    /// more than 40% of a beat from any click are ignored. Returns nil until
-    /// there are enough notes.
-    public static func offsetMs(noteOnFrames: [Int], tempo: Int, sampleRate: Int) -> Double? {
-        let framesPerBeat = 60 * Double(sampleRate) / Double(tempo)
-        let offsets = noteOnFrames.compactMap { frame -> Double? in
-            let beat = (Double(frame) / framesPerBeat).rounded()
-            let offset = Double(frame) - beat * framesPerBeat
-            guard beat >= Double(countInBeats), abs(offset) <= 0.4 * framesPerBeat else { return nil }
-            return offset / Double(sampleRate) * 1000
-        }.sorted()
-        guard offsets.count >= minimumHits else { return nil }
-        let mid = offsets.count / 2
-        return offsets.count % 2 == 1 ? offsets[mid] : (offsets[mid - 1] + offsets[mid]) / 2
-    }
-
-    /// A click-only loop to play along with while calibrating.
-    public static let clickTrack: Exercise = {
-        do {
-            return try Exercise(id: "calibration", title: "Calibration", summary: "",
-                                notesPerBeat: 1, phrases: ["- - - -"])
-        } catch {
-            fatalError("Invalid calibration track: \(error)")
-        }
-    }()
-}

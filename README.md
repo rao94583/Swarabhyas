@@ -120,8 +120,11 @@ the development profile is valid for a year. Reinstalling with
   Bhatkhande komal/tivra lines and octave dots, relative to Sa) or Western
   (sounding pitch), selectable in Settings; sargam is the default.
 - **Scoring with a MIDI instrument.** Tap the keyboard icon at the top left
-  to connect a Bluetooth MIDI instrument (a green dot shows it's connected),
-  and calibrate once in Settings → Scoring by playing on each of 16 clicks.
+  to connect a Bluetooth MIDI instrument (a green dot shows it's connected).
+  Note times are corrected by a fixed input delay (Settings → Scoring, default
+  15 ms: Bluetooth MIDI on iOS sends every 11.25–15 ms and carries timestamps
+  that remove most jitter). It deliberately isn't calibrated by playing along,
+  which would hide your own tendency to be early or late.
   While playing, a strip at the top shows the last phrase you played, one
   mark per note: green on time, orange right note but early or late, red
   wrong (filled) or missed (hollow). Each mark sits on a tick at the exact

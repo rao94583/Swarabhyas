@@ -166,15 +166,4 @@ struct PerformanceTests {
         #expect(stats.wrongIntervals == [12: 16])
         #expect(stats.consistentPitchOffset == 12)
     }
-
-    @Test func calibrationOffset() {
-        let fpb = 60 * sampleRate / 90  // 90 BPM
-        let latency = ms(75)
-        var frames = (0..<16).map { $0 * fpb + latency + ($0 % 2 == 0 ? ms(10) : -ms(10)) }
-        frames.append(2 * fpb)              // during the count-in: ignored
-        frames.append(9 * fpb + fpb / 2)    // halfway between clicks: ignored
-        let offset = Calibration.offsetMs(noteOnFrames: frames, tempo: 90, sampleRate: sampleRate)
-        #expect(offset.map { abs($0 - 75) < 10.1 } == true)
-        #expect(Calibration.offsetMs(noteOnFrames: Array(frames.prefix(8)), tempo: 90, sampleRate: sampleRate) == nil)
-    }
 }
