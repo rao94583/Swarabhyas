@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Swarabhyas listens briefly to your instrument, only when you measure the input delay, to time its MIDI notes against its sound.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Swarabhyas connects to Bluetooth MIDI instruments such as the Aerophone Brisa to check your playing.</string>
 	<key>UIBackgroundModes</key>

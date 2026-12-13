@@ -28,7 +28,7 @@ final class PracticeModel {
     static let transposeRange = -11...11
     static let octaveRange = -2...1
     static let defaultInputDelayMs = 15
-    static let inputDelayRange = 0...100
+    static let inputDelayRange = -50...150
 
     let exercises = Exercise.builtIn
 
@@ -54,6 +54,7 @@ final class PracticeModel {
     var summary: SessionSummary?
 
     let midi = MIDIInput()
+    let delayMeasurer = DelayMeasurer()
 
     @ObservationIgnored private let player = LoopPlayer()
     @ObservationIgnored private let defaults: UserDefaults
@@ -181,6 +182,7 @@ final class PracticeModel {
     }
 
     private func noteOn(_ pitch: Int, hostTime: UInt64) {
+        delayMeasurer.noteOn(hostTime: hostTime)
         guard tracker != nil, let frame = player.heardFrame(atHostTime: hostTime) else { return }
         let delay = inputDelayMs * player.outputSampleRate / 1000
         tracker!.noteOn(pitch: pitch, frame: frame - delay)

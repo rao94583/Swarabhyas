@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PracticeModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var showingMeasure = false
 
     var body: some View {
         @Bindable var model = model
@@ -45,6 +46,7 @@ struct SettingsView: View {
                     Stepper(value: $model.inputDelayMs, in: PracticeModel.inputDelayRange, step: 5) {
                         LabeledContent("Input delay", value: "\(model.inputDelayMs) ms")
                     }
+                    Button("Measure with microphone…") { showingMeasure = true }
                     if model.inputDelayMs != PracticeModel.defaultInputDelayMs {
                         Button("Reset to \(PracticeModel.defaultInputDelayMs) ms") {
                             model.inputDelayMs = PracticeModel.defaultInputDelayMs
@@ -53,7 +55,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Scoring")
                 } footer: {
-                    Text("With a MIDI instrument connected, your notes are checked against the exercise. Input delay is how long a note takes to reach the app; 15 ms is typical for Bluetooth MIDI on iPhone.")
+                    Text("With a MIDI instrument connected, your notes are checked against the exercise. Input delay is how long a note takes to reach the app after the instrument sounds: 15 ms is typical for Bluetooth MIDI on iPhone, or measure it with the microphone.")
                 }
 
                 Section {
@@ -68,6 +70,9 @@ struct SettingsView: View {
                     LabeledContent("Melody") { Slider(value: $model.melodyVolume, in: 0...1) }
                     LabeledContent("Metronome") { Slider(value: $model.clickVolume, in: 0...1) }
                 }
+            }
+            .sheet(isPresented: $showingMeasure) {
+                MeasureDelayView()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
