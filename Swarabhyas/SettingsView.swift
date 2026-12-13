@@ -40,6 +40,9 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Instrument", value: model.midi.sourceNames.first ?? "Not connected")
+                    if let note = model.midi.lastNote {
+                        LabeledContent("Last note received", value: "\(model.noteText(note)) · \(Notation.western(note).name)\(Notation.western(note).octave) · MIDI \(note)")
+                    }
                     LabeledContent("Latency", value: model.latencyOffsetMs.map { "\(Int($0.rounded())) ms" } ?? "Not calibrated")
                     Button("Calibrate…") { showingCalibration = true }
                 } header: {

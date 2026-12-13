@@ -28,6 +28,13 @@ struct SummaryView: View {
                     Text("\(summary.tempo) BPM · \(summary.mode.title) · \(duration) · \(stats.notes) notes")
                 }
 
+                if let offset = stats.consistentPitchOffset {
+                    Section {
+                        Label(pitchOffsetAdvice(offset), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                    }
+                }
+
                 let trouble = stats.troubleSpots()
                 if !trouble.isEmpty {
                     Section("Trouble spots") {
@@ -63,6 +70,14 @@ struct SummaryView: View {
                 }
             }
         }
+    }
+
+    private func pitchOffsetAdvice(_ semitones: Int) -> String {
+        let size = abs(semitones) % 12 == 0
+            ? (abs(semitones) == 12 ? "an octave" : "\(abs(semitones) / 12) octaves")
+            : "\(abs(semitones)) semitones"
+        return "Most notes arrived \(size) \(semitones > 0 ? "higher" : "lower") than expected. "
+            + "Check the instrument's octave and transpose settings, or the app's transposition."
     }
 
     private func percent(_ count: Int) -> String {

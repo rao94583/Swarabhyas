@@ -8,6 +8,9 @@ import SwiftUI
 final class MIDIInput {
     /// Names of the connected sources, for the status indicator.
     private(set) var sourceNames: [String] = []
+    /// The most recent note received, to check that the instrument's notes
+    /// arrive at the expected pitch.
+    private(set) var lastNote: Int?
 
     @ObservationIgnored var onNoteOn: (_ pitch: Int, _ hostTime: UInt64) -> Void = { _, _ in }
 
@@ -22,7 +25,10 @@ final class MIDIInput {
         }
         guard status == noErr else { return }
         MIDIInputPortCreateWithProtocol(client, "Input" as CFString, ._1_0, &port, Self.receiver { [weak self] pitch, time in
-            DispatchQueue.main.async { self?.onNoteOn(pitch, time) }
+            DispatchQueue.main.async {
+                self?.lastNote = pitch
+                self?.onNoteOn(pitch, time)
+            }
         })
         connectSources()
     }

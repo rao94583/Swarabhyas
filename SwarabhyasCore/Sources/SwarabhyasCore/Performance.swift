@@ -160,6 +160,8 @@ public struct SessionStats: Hashable, Sendable {
     public private(set) var extraNotes = 0
     public private(set) var timingErrorsMs: [Double] = []
     public private(set) var transitions: [Transition: TransitionStats] = [:]
+    /// Wrong notes by how far off they were (played minus expected, in semitones).
+    public private(set) var wrongIntervals: [Int: Int] = [:]
 
     public init() {}
 
@@ -172,6 +174,7 @@ public struct SessionStats: Hashable, Sendable {
                 if let error = note.timingErrorMs { timingErrorsMs.append(error) }
             }
             if note.outcome == .onTime { onTime += 1 }
+            if case .wrongNote(let played) = note.outcome { wrongIntervals[played - note.expected, default: 0] += 1 }
             guard i > 0 else { continue }
             let transition = Transition(from: result.notes[i - 1].expected, to: note.expected)
             var stats = transitions[transition, default: TransitionStats()]
@@ -210,6 +213,15 @@ public struct SessionStats: Hashable, Sendable {
             }
             .prefix(limit)
             .map { ($0.key, $0.value) }
+    }
+
+    /// If most notes were wrong by the same interval, that interval: the
+    /// instrument is probably set to a different octave or transposition.
+    public var consistentPitchOffset: Int? {
+        guard let (interval, count) = wrongIntervals.max(by: { $0.value < $1.value }),
+              count >= 4, 2 * count >= notes
+        else { return nil }
+        return interval
     }
 
     /// True when the session was clean enough to suggest a faster tempo.

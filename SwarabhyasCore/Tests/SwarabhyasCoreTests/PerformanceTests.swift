@@ -154,6 +154,19 @@ struct PerformanceTests {
         #expect(!stats.readyForFasterTempo)
     }
 
+    @Test func detectsAnOctaveMismatch() {
+        let r = render(.playAlong)
+        var tracker = PerformanceTracker(r)
+        var stats = SessionStats()
+        for segment in r.loop.segments {
+            perform(&tracker, r, segment: segment) { _, pitch, _ in pitch += 12; return true }
+        }
+        for result in tracker.advance(toFrame: r.frameCount) { stats.add(result) }
+        #expect(stats.correctPitch == 0)
+        #expect(stats.wrongIntervals == [12: 16])
+        #expect(stats.consistentPitchOffset == 12)
+    }
+
     @Test func calibrationOffset() {
         let fpb = 60 * sampleRate / 90  // 90 BPM
         let latency = ms(75)
