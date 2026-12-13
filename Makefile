@@ -46,6 +46,9 @@ devices:
 
 device:
 	@test -n "$(DEVICE)" || { echo "Set DEVICE=<UDID> (see make devices)"; exit 1; }
+	@xcrun devicectl list devices 2>/dev/null | grep '$(DEVICE)' | grep -qv unavailable || { \
+		echo "The iPhone isn't reachable. Unlock it and plug it in, or wake it on the same Wi-Fi as this Mac."; \
+		echo "Device Hub (or make devices) shows when it's connected."; exit 1; }
 	$(XCODEBUILD) -configuration $(CONFIG) -destination 'platform=iOS,id=$(DEVICE)' -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 	xcrun devicectl device install app --device '$(DEVICE)' $(BUILD_DIR)/Build/Products/$(CONFIG)-iphoneos/Swarabhyas.app
 	xcrun devicectl device process launch --device '$(DEVICE)' $(BUNDLE_ID)
