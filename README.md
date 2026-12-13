@@ -48,8 +48,8 @@ make help
    are the same length and share a clock, they stay in sync indefinitely.
    The volume sliders set node volumes, so no re-rendering is needed.
 5. The note display reads the player's sample position (minus
-   output latency, so they match what you hear over Bluetooth too). They
-   never affect timing.
+   output latency, so it matches what you hear over Bluetooth too). It
+   never affects timing.
 
 Changing exercise, tempo, mode or transposition re-renders and restarts at
 beat zero, as the spec allows for the MVP. Rendering runs off the main
