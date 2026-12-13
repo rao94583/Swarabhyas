@@ -44,5 +44,27 @@ public enum Pitch {
         return svaras[mod(offset, 12)] + String(repeating: mark, count: abs(octave))
     }
 
+    /// A svara written out for display in Bhatkhande style: the syllable,
+    /// komal (line below) or tivra (line above), and octave dots.
+    public struct Svara: Hashable, Sendable {
+        public var syllable: String
+        public var isKomal: Bool
+        public var isTivra: Bool
+        /// 0 = madhya, 1 = taar (dot above), -1 = mandra (dot below), ...
+        public var octave: Int
+    }
+
+    public static func svara(midi: Int, sa: Int = 60) -> Svara {
+        let svaras: [(String, Bool, Bool)] = [
+            ("Sa", false, false), ("Re", true, false), ("Re", false, false), ("Ga", true, false),
+            ("Ga", false, false), ("Ma", false, false), ("Ma", false, true), ("Pa", false, false),
+            ("Dha", true, false), ("Dha", false, false), ("Ni", true, false), ("Ni", false, false),
+        ]
+        let offset = midi - sa
+        let (syllable, komal, tivra) = svaras[mod(offset, 12)]
+        return Svara(syllable: syllable, isKomal: komal, isTivra: tivra,
+                     octave: Int((Double(offset) / 12).rounded(.down)))
+    }
+
     private static func mod(_ a: Int, _ n: Int) -> Int { ((a % n) + n) % n }
 }

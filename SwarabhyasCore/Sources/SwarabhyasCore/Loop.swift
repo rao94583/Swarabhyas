@@ -74,6 +74,8 @@ public struct Loop: Hashable, Sendable {
         /// The note sounding (or, in a response interval, the note to echo)
         /// at this time, if any.
         public var note: Note?
+        /// How far into `note` this time is.
+        public var ticksIntoNote: Int?
     }
 
     public func position(atTick tick: Int) -> Position {
@@ -82,6 +84,7 @@ public struct Loop: Hashable, Sendable {
         // In a response interval, point at the corresponding note of the call.
         let noteTick = segment.kind == .response ? tick - (segment.endTick - segment.startTick) : tick
         let note = notes.first { $0.startTick <= noteTick && noteTick < $0.endTick }
-        return Position(segment: segment, beatInSegment: beat, note: note)
+        return Position(segment: segment, beatInSegment: beat, note: note,
+                        ticksIntoNote: note.map { noteTick - $0.startTick })
     }
 }

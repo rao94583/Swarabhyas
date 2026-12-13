@@ -8,6 +8,14 @@ struct PracticeView: View {
     @State private var showingSettings = false
 
     var body: some View {
+        if model.isPlaying {
+            PlayingView()
+        } else {
+            exerciseList
+        }
+    }
+
+    private var exerciseList: some View {
         NavigationStack {
             List(model.exercises) { exercise in
                 ExerciseRow(exercise: exercise,
@@ -92,8 +100,6 @@ private struct ControlPanel: View {
                 .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
             }
 
-            BeatIndicator()
-
             HStack(spacing: 8) {
                 TempoButton(label: "−5") { model.adjustTempo(by: -5) }
                 TempoButton(label: "−1") { model.adjustTempo(by: -1) }
@@ -161,75 +167,6 @@ private struct VolumeSlider: View {
             Slider(value: $value, in: 0...1)
                 .accessibilityLabel(label)
         }
-    }
-}
-
-/// Beat dots for the current phrase or response interval, plus the optional
-/// note display. Polls the audio clock once per frame while playing; it only
-/// reads the playback position and never affects timing.
-private struct BeatIndicator: View {
-    @Environment(PracticeModel.self) private var model
-
-    var body: some View {
-        TimelineView(.animation(paused: !model.isPlaying)) { _ in
-            let position = model.isPlaying ? model.position() : nil
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    Text(caption(position))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(position?.segment.kind == .response ? Color.orange : Color.accentColor)
-                        .frame(width: 90, alignment: .leading)
-                    if let position {
-                        HStack(spacing: 6) {
-                            ForEach(0..<position.segment.beats, id: \.self) { beat in
-                                Circle()
-                                    .fill(beat == position.beatInSegment ? Color.accentColor : Color.secondary.opacity(0.3))
-                                    .frame(width: 12, height: 12)
-                            }
-                        }
-                    }
-                    Spacer()
-                }
-                if model.notation != .hidden {
-                    NoteStrip(position: position)
-                }
-            }
-            .frame(minHeight: 20)
-        }
-    }
-
-    private func caption(_ position: Loop.Position?) -> String {
-        guard let position else { return model.isPlaying ? "…" : "Stopped" }
-        let phrase = "\(position.segment.phraseIndex + 1)/\(model.selected.phrases.count)"
-        switch position.segment.kind {
-        case .play: return "Phrase \(phrase)"
-        case .call: return "Listen \(phrase)"
-        case .response: return "Your turn"
-        }
-    }
-}
-
-/// The notes of the current phrase, with the current one highlighted.
-private struct NoteStrip: View {
-    @Environment(PracticeModel.self) private var model
-    let position: Loop.Position?
-
-    var body: some View {
-        let phraseIndex = position?.segment.phraseIndex ?? 0
-        let pitches = model.selected.phrases[phraseIndex].events.compactMap(\.pitch)
-        let current = position?.note?.indexInPhrase
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(Array(pitches.enumerated()), id: \.offset) { i, pitch in
-                    Text(model.label(for: pitch))
-                        .font(.system(.body, design: .rounded).weight(i == current ? .bold : .regular))
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(i == current ? Color.accentColor.opacity(0.2) : .clear, in: .capsule)
-                }
-            }
-        }
-        .opacity(position?.segment.kind == .response ? 0.5 : 1)
     }
 }
 

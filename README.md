@@ -47,7 +47,7 @@ make help
    each with `.loops`, and starts both at the same host time. Because they
    are the same length and share a clock, they stay in sync indefinitely.
    The volume sliders set node volumes, so no re-rendering is needed.
-5. The beat dots and note highlight read the player's sample position (minus
+5. The note display reads the player's sample position (minus
    output latency, so they match what you hear over Bluetooth too). They
    never affect timing.
 
@@ -112,9 +112,13 @@ the development profile is valid for a year. Reinstalling with
   presets. Button presses repeat while held.
 - Transposition is ±11 semitones and −2…+1 octaves. The default Sa is C4 at
   A4 = 440 Hz. Set the Brisa to the same sounding pitch.
-- Note display is hidden by default and can show sargam (relative to Sa) or
-  Western names (sounding pitch), with the current note highlighted. In a
-  response interval, it highlights the note you should be playing.
+- While an exercise plays, the screen shows only the current note, large,
+  and a stop button. The note is timed from the audio, so it changes when you
+  hear it. In echo mode the response interval shows the note you should be
+  playing, in gold on a darker background. Each note swells briefly at its
+  onset, so repeated notes are visible. Names are sargam (Sa Re Ga…, with
+  Bhatkhande komal/tivra lines and octave dots, relative to Sa) or Western
+  (sounding pitch), selectable in Settings; sargam is the default.
 - *Keep screen on while playing* (default on) stops auto-lock during practice.
   You can still lock the phone, and playback continues in the background.
 - Exercise, tempo, mode, transposition, volumes and display options are

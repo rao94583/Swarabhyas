@@ -76,6 +76,8 @@ struct LoopTests {
         // Beat 5 is in the first response interval: echoing the 3rd note (E4).
         let p5 = loop.position(atTick: 5 * ticksPerBeat)
         #expect(p5.segment.kind == .response && p5.beatInSegment == 1 && p5.note?.pitch == 64)
+        #expect(p5.ticksIntoNote == 0)
+        #expect(loop.position(atTick: 5 * ticksPerBeat + 100).ticksIntoNote == 100)
         let last = loop.position(atTick: loop.ticks - 1)
         #expect(last.segment.kind == .response && last.segment.phraseIndex == 1 && last.beatInSegment == 3)
     }

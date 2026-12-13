@@ -31,7 +31,6 @@ struct SettingsView: View {
 
                 Section("Display") {
                     Picker("Note names", selection: $model.notation) {
-                        Text("Hidden").tag(NotationDisplay.hidden)
                         Text("Sargam").tag(NotationDisplay.sargam)
                         Text("Western").tag(NotationDisplay.western)
                     }

@@ -3,8 +3,9 @@ import Observation
 import SwarabhyasCore
 import UIKit
 
+/// How the current note is named on the practice screen.
 enum NotationDisplay: String, CaseIterable {
-    case hidden, sargam, western
+    case sargam, western
 }
 
 /// The app's state: what to practice and how. Settings are saved in
@@ -49,7 +50,7 @@ final class PracticeModel {
             .map { $0.clamped(to: Self.octaveRange) } ?? 0
         melodyVolume = defaults.object(forKey: Key.melodyVolume.rawValue) as? Double ?? 0.8
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
-        notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .hidden
+        notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
 
         player.melodyVolume = Float(melodyVolume)
@@ -107,15 +108,6 @@ final class PracticeModel {
     }
 
     func position() -> Loop.Position? { player.position() }
-
-    /// How a note is labeled in the notation display, at sounding pitch.
-    func label(for pitch: Int) -> String {
-        switch notation {
-        case .hidden: ""
-        case .sargam: Pitch.sargam(midi: pitch)
-        case .western: Pitch.name(midi: pitch + transpose)
-        }
-    }
 
     // MARK: - Private
 

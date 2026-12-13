@@ -41,4 +41,15 @@ struct PitchTests {
         #expect(Pitch.sargam(midi: 59) == "N\u{0323}")
         #expect(Pitch.sargam(midi: 62, sa: 62) == "S")
     }
+
+    @Test func svaras() {
+        let s = { (midi: Int) in Pitch.svara(midi: midi) }
+        #expect(s(60) == .init(syllable: "Sa", isKomal: false, isTivra: false, octave: 0))
+        #expect(s(63) == .init(syllable: "Ga", isKomal: true, isTivra: false, octave: 0))
+        #expect(s(66) == .init(syllable: "Ma", isKomal: false, isTivra: true, octave: 0))
+        #expect(s(68) == .init(syllable: "Dha", isKomal: true, isTivra: false, octave: 0))
+        #expect(s(70) == .init(syllable: "Ni", isKomal: true, isTivra: false, octave: 0))
+        #expect(s(72) == .init(syllable: "Sa", isKomal: false, isTivra: false, octave: 1))
+        #expect(s(59) == .init(syllable: "Ni", isKomal: false, isTivra: false, octave: -1))
+    }
 }
