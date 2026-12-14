@@ -41,6 +41,9 @@ final class LoopPlayer {
         observeSession()
     }
 
+    /// The bundled instruments (a subset of FluidR3 GM).
+    static let soundFont = Bundle.main.url(forResource: "Instruments", withExtension: "sf2")
+
     /// The sample rate the loop should be rendered at.
     var outputSampleRate: Int {
         let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
@@ -51,14 +54,22 @@ final class LoopPlayer {
     /// replacing whatever was playing. Returns the rendered loop, or nil if
     /// another play or stop superseded this one while it was rendering.
     @discardableResult
-    func play(_ loop: Loop, tempo: Int, transpose: Int, subdivisionClicks: Bool) async throws -> RenderedLoop? {
+    func play(_ loop: Loop, tempo: Int, transpose: Int, subdivisionClicks: Bool,
+              instrument: Instrument) async throws -> RenderedLoop? {
         generation += 1
         let myGeneration = generation
         try activateSession()
         let settings = RenderSettings(tempo: tempo, sampleRate: outputSampleRate, transpose: transpose,
                                       subdivisionClicks: subdivisionClicks)
+        let soundFont = Self.soundFont
         let rendered = await Task.detached(priority: .userInitiated) {
-            Renderer.render(loop, settings: settings)
+            let rendered = Renderer.render(loop, settings: settings)
+            guard let program = instrument.program, let soundFont else { return rendered }
+            do {
+                return rendered.replacingMelody(try SampledMelody.render(rendered, soundFont: soundFont, program: program))
+            } catch {
+                return rendered  // fall back to the synthesized tone
+            }
         }.value
         guard myGeneration == generation else { return nil }  // superseded meanwhile
         try start(rendered)

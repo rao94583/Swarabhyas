@@ -69,6 +69,12 @@ struct SettingsView: View {
                     Text("A softer click between the beats, on every note of the exercise: halfway for two notes per beat, in thirds for triplets. Helps keep a steady pulse at slow tempos.")
                 }
 
+                Section("Sound") {
+                    Picker("Melody", selection: $model.instrument) {
+                        ForEach(Instrument.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+
                 Section("Volume") {
                     LabeledContent("Melody") { Slider(value: $model.melodyVolume, in: 0...1) }
                     LabeledContent("Metronome") { Slider(value: $model.clickVolume, in: 0...1) }

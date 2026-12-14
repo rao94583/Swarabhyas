@@ -45,6 +45,7 @@ final class PracticeModel {
     var melodyVolume: Double { didSet { save(melodyVolume, .melodyVolume); player.melodyVolume = Float(melodyVolume) } }
     var clickVolume: Double { didSet { save(clickVolume, .clickVolume); player.clickVolume = Float(clickVolume) } }
     var notation: NotationDisplay { didSet { save(notation.rawValue, .notation) } }
+    var instrument: Instrument { didSet { save(instrument.rawValue, .instrument); restartIfPlaying() } }
     var subdivisionClicks: Bool { didSet { save(subdivisionClicks, .subdivisionClicks); restartIfPlaying() } }
     var keepScreenOn: Bool { didSet { save(keepScreenOn, .keepScreenOn); updateIdleTimer() } }
     /// How long after you play a note it reaches the app. Bluetooth MIDI on
@@ -88,6 +89,7 @@ final class PracticeModel {
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
         subdivisionClicks = defaults.bool(forKey: Key.subdivisionClicks.rawValue)
+        instrument = defaults.string(forKey: Key.instrument.rawValue).flatMap(Instrument.init) ?? .flute
         inputDelayMs = (defaults.object(forKey: Key.inputDelayMs.rawValue) as? Int)
             .map { $0.clamped(to: Self.inputDelayRange) } ?? Self.defaultInputDelayMs
         defaults.removeObject(forKey: "latencyOffsetMs")  // from the old play-along calibration
@@ -144,7 +146,8 @@ final class PracticeModel {
         Task {
             do {
                 guard let rendered = try await player.play(loop, tempo: tempo, transpose: transpose,
-                                                                   subdivisionClicks: subdivisionClicks) else { return }
+                                                                   subdivisionClicks: subdivisionClicks,
+                                                                   instrument: instrument) else { return }
                 tracker = PerformanceTracker(rendered)
             } catch {
                 isPlaying = false
@@ -241,7 +244,7 @@ final class PracticeModel {
 
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
-        case inputDelayMs, subdivisionClicks, raga, lowestNote
+        case inputDelayMs, subdivisionClicks, raga, lowestNote, instrument
     }
 
     private func save(_ value: Any?, _ key: Key) {

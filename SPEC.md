@@ -63,6 +63,9 @@ Score the player's notes received as MIDI from a Bluetooth instrument (Brisa sen
 ## Raga paltas (requested by owner)
 Exercise sets per raga (Bilawal, Yaman, Kafi, Bhairav, Bhairavi, Khamaj, Bhupali, Shivranjani, Malkauns), chosen with a picker, each with generated paltas: aaroh/avroh, pairs, threes (triplets), fours, skips, turning back, repeated notes. Range from mandra Pa to taar Sa, limited by the instrument's lowest note (Brisa: C4). The original exercises remain as a "starter" set. Vakra ragas (e.g. Desh, Bihag) need explicit aaroh/avroh phrases and are left for later.
 
+## Instrument sounds (requested by owner)
+Melody sound selectable: synthesized tone, or flute, shakuhachi, pan flute, clarinet, shehnai, reed organ, sitar from a bundled subset of the MIT-licensed FluidR3 GM SoundFont, rendered offline with AVAudioUnitSampler into the looped buffer so timing stays sample-accurate. (GarageBand's instruments are not available to other apps.)
+
 ## Later enhancements (not MVP blockers)
 Custom exercise editor using note names or sargam; scale variants; automatic tempo ramp at loop boundaries; configurable phrase length, rhythmic subdivisions and syncopation; practice history and per-exercise maximum clean tempo; optional lock-screen media controls; export/import exercise JSON. Scoring beyond the section above (e.g. microphone input) awaits owner request.
 

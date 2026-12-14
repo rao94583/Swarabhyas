@@ -106,6 +106,26 @@ The app is never submitted to the App Store. With a paid developer account,
 the development profile is valid for a year. Reinstalling with
 `make device` refreshes it.
 
+## Sounds
+
+Settings → Sound → Melody chooses the melody's sound: flute (the default),
+shakuhachi, pan flute, clarinet, shehnai, reed organ (harmonium-like),
+sitar, or the original simple synthesized tone. The instruments are seven
+presets extracted from the FluidR3 GM SoundFont (MIT licensed; see
+`ThirdParty/FluidR3_GM-copyright.txt`) into
+`Swarabhyas/Sounds/Instruments.sf2` (3.6 MB) with `Tools/sf2_subset.py`:
+
+```sh
+python3 Tools/sf2_subset.py FluidR3_GM.sf2                       # list presets
+python3 Tools/sf2_subset.py FluidR3_GM.sf2 Swarabhyas/Sounds/Instruments.sf2 73 75 77 71 111 20 104
+```
+
+FluidR3_GM.sf2 itself comes from Debian's `fluid-soundfont-gm` package.
+The loop is still rendered offline: Apple's sampler plays the notes into the
+same looped buffer, with each note starting and stopping on exactly the
+frames the synthesized tone uses, and any sound ringing past the end of the
+loop folded back into its start (`SampledMelody.swift`).
+
 ## Exercises
 
 A picker above the list chooses the exercise set: the original **starter
