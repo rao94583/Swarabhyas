@@ -131,7 +131,11 @@ loop folded back into its start (`SampledMelody.swift`).
 A picker above the list chooses the exercise set: the original **starter
 exercises** (including chromatic transitions), or **paltas on a raga**:
 Bilawal, Yaman, Kafi, Bhairav, Bhairavi, Khamaj (shuddha Ni up, komal Ni
-down), Bhupali, Shivranjani and Malkauns. Each raga has seven paltas,
+down), Bhupali, Shivranjani, Malkauns and Puriya Dhanashree. Each raga has
+its **pakad** (characteristic phrase, written in a compact sargam notation in
+`Ragas.swift`: `N. R G:2 R:2 S:2 | P:2 R:2 N. R S:4`, where "." is mandra,
+"'" taar, ":2" two half-beats and "|" separates phrases; played an octave
+higher if it would go below the instrument's lowest note) and seven paltas,
 generated from its svaras (`SwarabhyasCore/Sources/SwarabhyasCore/Ragas.swift`):
 aaroh and avroh, pairs, groups of three (in triplets), groups of four,
 skipping notes, turning back (SRGR RGmG…) and repeated notes. Paltas run from

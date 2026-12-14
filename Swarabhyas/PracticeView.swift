@@ -91,6 +91,7 @@ private struct RagaPicker: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .font(.headline)
+            .fixedSize()
             Spacer()
             if let raga = model.raga {
                 Text(model.svaraLine(raga))

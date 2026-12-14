@@ -108,7 +108,10 @@ final class PracticeModel {
     /// instrument's lowest note, which decide how far into mandra they go.
     var exercises: [Exercise] {
         guard let raga else { return Exercise.builtIn }
-        return Palta.allCases.map { Exercise.palta($0, raga: raga, lowest: lowestNote - transpose) }
+        let lowest = lowestNote - transpose
+        var list = Palta.allCases.map { Exercise.palta($0, raga: raga, lowest: lowest) }
+        list.insert(Exercise.pakad(raga, lowest: lowest), at: 1)  // after the aaroh and avroh
+        return list
     }
 
     var selected: Exercise { exercises.first { $0.id == selectedID } ?? exercises[0] }

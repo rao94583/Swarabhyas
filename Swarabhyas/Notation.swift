@@ -34,8 +34,13 @@ extension PracticeModel {
     /// The description under an exercise in the list: for a palta, how it
     /// begins on this raga, in the chosen notation.
     func summary(of exercise: Exercise) -> String {
-        guard let raga, exercise.id.hasPrefix(raga.id + "-"),
-              let palta = Palta(rawValue: String(exercise.id.dropFirst(raga.id.count + 1)))
+        guard let raga, exercise.id.hasPrefix(raga.id + "-") else { return exercise.summary }
+        if exercise.id == raga.id + "-pakad" {
+            return exercise.phrases.map { phrase in
+                phrase.events.compactMap(\.pitch).map { compactName($0) }.joined(separator: " ")
+            }.joined(separator: ", ")
+        }
+        guard let palta = Palta(rawValue: String(exercise.id.dropFirst(raga.id.count + 1)))
         else { return exercise.summary }
         let preview = Exercise.paltaPreview(palta, raga: raga, lowest: lowestNote - transpose)
         if palta == .plain {

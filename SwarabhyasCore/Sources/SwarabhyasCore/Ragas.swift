@@ -1,32 +1,48 @@
 /// Ragas understood as scales to drill, not as full raga grammar: the svaras
-/// used going up (aaroh) and coming down (avroh), as semitones above Sa.
+/// used going up (aaroh) and coming down (avroh), as semitones above Sa,
+/// plus the pakad, the raga's characteristic phrase.
 public struct Raga: Identifiable, Hashable, Sendable {
     public var id: String
     public var name: String
     public var aaroh: [Int]
     public var avroh: [Int]
+    /// In the notation `Sargam.phrases` reads. Pakads vary between
+    /// traditions; these are common forms, simplified to even rhythms.
+    public var pakad: String
 
-    public init(id: String, name: String, aaroh: [Int], avroh: [Int]? = nil) {
+    public init(id: String, name: String, aaroh: [Int], avroh: [Int]? = nil, pakad: String) {
         self.id = id
         self.name = name
         self.aaroh = aaroh
         self.avroh = avroh ?? aaroh
+        self.pakad = pakad
     }
 
     // Semitones above Sa.
     private static let S = 0, r = 1, R = 2, g = 3, G = 4, m = 5, M = 6, P = 7, d = 8, D = 9, n = 10, N = 11
 
     public static let all: [Raga] = [
-        Raga(id: "bilawal", name: "Bilawal", aaroh: [S, R, G, m, P, D, N]),
-        Raga(id: "yaman", name: "Yaman", aaroh: [S, R, G, M, P, D, N]),
-        Raga(id: "kafi", name: "Kafi", aaroh: [S, R, g, m, P, D, n]),
-        Raga(id: "bhairav", name: "Bhairav", aaroh: [S, r, G, m, P, d, N]),
-        Raga(id: "bhairavi", name: "Bhairavi", aaroh: [S, r, g, m, P, d, n]),
+        Raga(id: "bilawal", name: "Bilawal", aaroh: [S, R, G, m, P, D, N],
+             pakad: "G:2 R:2 G P D N S':4"),
+        Raga(id: "yaman", name: "Yaman", aaroh: [S, R, G, M, P, D, N],
+             pakad: "N. R G:2 R:2 S:2 | P:2 R:2 N. R S:4"),
+        Raga(id: "kafi", name: "Kafi", aaroh: [S, R, g, m, P, D, n],
+             pakad: "S S R R g g m m P:4 | m g R:2 S:4"),
+        Raga(id: "bhairav", name: "Bhairav", aaroh: [S, r, G, m, P, d, N],
+             pakad: "G m d:2 d P:3 | G m r:2 r S:3"),
+        Raga(id: "bhairavi", name: "Bhairavi", aaroh: [S, r, g, m, P, d, n],
+             pakad: "m:2 g:2 S r S:2 | d.:2 n.:2 S:4"),
         // Shuddha Ni going up, komal Ni coming down; Re is left out going up.
-        Raga(id: "khamaj", name: "Khamaj", aaroh: [S, G, m, P, D, N], avroh: [S, R, G, m, P, D, n]),
-        Raga(id: "bhupali", name: "Bhupali", aaroh: [S, R, G, P, D]),
-        Raga(id: "shivranjani", name: "Shivranjani", aaroh: [S, R, g, P, D]),
-        Raga(id: "malkauns", name: "Malkauns", aaroh: [S, g, m, d, n]),
+        Raga(id: "khamaj", name: "Khamaj", aaroh: [S, G, m, P, D, N], avroh: [S, R, G, m, P, D, n],
+             pakad: "n D:2 m P D:2 m G:4"),
+        Raga(id: "bhupali", name: "Bhupali", aaroh: [S, R, G, P, D],
+             pakad: "G:2 R S D.:2 S R G:2 | P G D P G:2 R:2 S:4"),
+        Raga(id: "shivranjani", name: "Shivranjani", aaroh: [S, R, g, P, D],
+             pakad: "g:2 R S D.:2 S R g:2 | R g R:2 S:4"),
+        Raga(id: "malkauns", name: "Malkauns", aaroh: [S, g, m, d, n],
+             pakad: "m g m d n d m:2 | g m g:2 S:4"),
+        Raga(id: "puriya-dhanashree", name: "Puriya Dhanashree", aaroh: [S, r, G, M, P, d, N],
+             pakad: "N. r G M P:2 d:2 P:2 | M G M r G:2 r:2 S:4"),
     ]
 }
 
@@ -68,7 +84,59 @@ public enum Palta: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Reads phrases written in sargam: S r R g G m M P d D n N (lowercase is
+/// komal, M is tivra Ma), "." after a svara for mandra and "'" for taar,
+/// ":n" to hold it for n half-beats (default 1), "-" for a rest, and "|"
+/// between phrases. A phrase that ends partway through a beat has its last
+/// note held to the end of the beat. Pitches are written with Sa = C4.
+public enum Sargam {
+    public enum ParseError: Error, Equatable {
+        case invalidToken(String)
+    }
+
+    public static func phrases(_ text: String) throws -> [Phrase] {
+        let unit = ticksPerBeat / 2
+        let offsets: [Character: Int] = ["S": 0, "r": 1, "R": 2, "g": 3, "G": 4, "m": 5, "M": 6,
+                                         "P": 7, "d": 8, "D": 9, "n": 10, "N": 11]
+        return try text.split(separator: "|").map { phraseText in
+            var events = try phraseText.split(separator: " ").map { token -> NoteEvent in
+                var chars = Substring(token)
+                let parts = chars.split(separator: ":", maxSplits: 1)
+                let units = parts.count == 2 ? Int(parts[1]) : 1
+                chars = parts.first ?? ""
+                guard let first = chars.popFirst(), let units, units > 0 else {
+                    throw ParseError.invalidToken(String(token))
+                }
+                if first == "-" && chars.isEmpty { return NoteEvent(pitch: nil, ticks: units * unit) }
+                guard let offset = offsets[first], chars.allSatisfy({ $0 == "." || $0 == "'" }) else {
+                    throw ParseError.invalidToken(String(token))
+                }
+                let octave = chars.filter { $0 == "'" }.count - chars.filter { $0 == "." }.count
+                return NoteEvent(pitch: 60 + offset + 12 * octave, ticks: units * unit)
+            }
+            let remainder = events.reduce(0) { $0 + $1.ticks } % ticksPerBeat
+            if remainder != 0, !events.isEmpty { events[events.count - 1].ticks += ticksPerBeat - remainder }
+            return Phrase(events: events)
+        }
+    }
+}
+
 extension Exercise {
+    /// A raga's pakad. If it would go below `lowest` (written pitch), it is
+    /// played an octave higher.
+    public static func pakad(_ raga: Raga, lowest: Int = 60) -> Exercise {
+        do {
+            var phrases = try Sargam.phrases(raga.pakad)
+            let pitches = phrases.flatMap(\.events).compactMap(\.pitch)
+            if let min = pitches.min(), min < lowest {
+                phrases = phrases.map { Phrase(events: $0.events.map { NoteEvent(pitch: $0.pitch.map { $0 + 12 }, ticks: $0.ticks) }) }
+            }
+            return try Exercise(id: "\(raga.id)-pakad", title: "Pakad", summary: raga.pakad, phrases: phrases)
+        } catch {
+            fatalError("Invalid pakad for \(raga.id): \(error)")
+        }
+    }
+
     /// Longest phrase, so that each can be echoed in call-and-response mode.
     static let maximumPhraseBeats = 4
 

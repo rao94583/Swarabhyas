@@ -60,6 +60,36 @@ struct RagaTests {
         #expect(Exercise.palta(.plain, raga: raga("bilawal"), lowest: 59).phrases[0].events[0].pitch == 59)
     }
 
+    @Test func readsSargam() throws {
+        let phrases = try Sargam.phrases("S r:2 G. M' -:2 n | P:3")
+        #expect(phrases.count == 2)
+        #expect(phrases[0].events.map(\.pitch) == [60, 61, 52, 78, nil, 70])
+        #expect(phrases[0].events.map(\.ticks) == [240, 480, 240, 240, 480, 240])
+        // A phrase ending partway through a beat is filled out.
+        #expect(phrases[1].events == [NoteEvent(pitch: 67, ticks: 960)])
+        #expect(throws: Sargam.ParseError.invalidToken("X")) { try Sargam.phrases("S X") }
+        #expect(throws: Sargam.ParseError.invalidToken("S:0")) { try Sargam.phrases("S:0") }
+    }
+
+    @Test func everyRagaHasAValidPakad() {
+        for raga in Raga.all {
+            for lowest in [55, 60] {
+                let e = Exercise.pakad(raga, lowest: lowest)
+                let pitches = e.phrases.flatMap(\.events).compactMap(\.pitch)
+                #expect(e.phrases.allSatisfy { $0.ticks % ticksPerBeat == 0 })
+                #expect(pitches.allSatisfy { $0 >= lowest }, "\(raga.id)")
+                let svaras = Set(raga.aaroh + raga.avroh)
+                #expect(pitches.allSatisfy { svaras.contains(($0 % 12 + 12) % 12) }, "\(raga.id) uses a note outside the raga")
+            }
+        }
+    }
+
+    @Test func pakadMovesUpAnOctaveIfTooLow() {
+        let yaman = raga("yaman")
+        #expect(Exercise.pakad(yaman, lowest: 55).phrases[0].events[0].pitch == 59)  // mandra Ni
+        #expect(Exercise.pakad(yaman, lowest: 60).phrases[0].events[0].pitch == 71)  // Ni, an octave up
+    }
+
     @Test func everyPaltaOnEveryRagaIsValid() {
         for raga in Raga.all {
             for palta in Palta.allCases {
