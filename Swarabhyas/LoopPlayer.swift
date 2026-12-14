@@ -76,6 +76,15 @@ final class LoopPlayer {
         return rendered
     }
 
+    /// Starts the current loop again from beat zero, without rendering it
+    /// again. Returns it, or nil if nothing is playing yet.
+    @discardableResult
+    func restart() throws -> RenderedLoop? {
+        guard isPlaying, let current else { return nil }
+        try start(current)
+        return current
+    }
+
     func stop() {
         generation += 1
         melodyNode.stop()

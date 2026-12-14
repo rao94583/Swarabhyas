@@ -162,6 +162,19 @@ final class PracticeModel {
         endSession()
     }
 
+    /// Back to the start of the exercise. The session's scores so far are
+    /// kept; a phrase cut short is not scored.
+    func restart() {
+        do {
+            guard let rendered = try player.restart() else { return }
+            scoreCompletedPhrases()
+            tracker = PerformanceTracker(rendered)
+        } catch {
+            stop()
+            errorMessage = "Could not restart audio: \(error.localizedDescription)"
+        }
+    }
+
     func adjustTempo(by delta: Int) {
         tempo = (tempo + delta).clamped(to: Self.tempoRange)
     }

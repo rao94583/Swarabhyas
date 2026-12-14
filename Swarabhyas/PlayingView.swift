@@ -26,14 +26,24 @@ struct PlayingView: View {
                             .padding(.top, 24)
                     }
                     Spacer()
-                    Button(action: model.stop) {
-                        Image(systemName: "stop.fill")
-                            .font(.largeTitle)
-                            .frame(width: 88, height: 88)
-                            .foregroundStyle(Color.brandGreen)
-                            .background(Circle().fill(Color.brandCream))
+                    HStack(spacing: 48) {
+                        Button(action: model.restart) {
+                            Image(systemName: "backward.end.fill")
+                                .font(.largeTitle)
+                                .frame(width: 88, height: 88)
+                                .foregroundStyle(Color.brandCream)
+                                .overlay(Circle().strokeBorder(Color.brandCream, lineWidth: 3))
+                        }
+                        .accessibilityLabel("Restart")
+                        Button(action: model.stop) {
+                            Image(systemName: "stop.fill")
+                                .font(.largeTitle)
+                                .frame(width: 88, height: 88)
+                                .foregroundStyle(Color.brandGreen)
+                                .background(Circle().fill(Color.brandCream))
+                        }
+                        .accessibilityLabel("Stop")
                     }
-                    .accessibilityLabel("Stop")
                     .padding(.bottom, 32)
                 }
             }
