@@ -19,12 +19,18 @@ struct PracticeView: View {
     private var exerciseList: some View {
         @Bindable var model = model
         return NavigationStack {
-            List(model.exercises) { exercise in
-                ExerciseRow(exercise: exercise,
-                            isSelected: exercise.id == model.selectedID,
-                            isPlaying: model.isPlaying && exercise.id == model.selectedID)
-                    .contentShape(Rectangle())
-                    .onTapGesture { model.tap(exercise) }
+            List {
+                Section {
+                    ForEach(model.exercises) { exercise in
+                        ExerciseRow(exercise: exercise,
+                                    isSelected: exercise.id == model.selectedID,
+                                    isPlaying: model.isPlaying && exercise.id == model.selectedID)
+                            .contentShape(Rectangle())
+                            .onTapGesture { model.tap(exercise) }
+                    }
+                } header: {
+                    RagaPicker()
+                }
             }
             .listStyle(.plain)
             .navigationTitle("Swarabhyas")
@@ -70,6 +76,41 @@ struct PracticeView: View {
     }
 }
 
+/// Chooses the exercise set: a raga's paltas, or the starter exercises.
+private struct RagaPicker: View {
+    @Environment(PracticeModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        HStack(alignment: .firstTextBaseline) {
+            Picker("Raga", selection: $model.ragaID) {
+                Text("Starter exercises").tag(PracticeModel.starterID)
+                Divider()
+                ForEach(Raga.all) { raga in Text(raga.name).tag(raga.id) }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .font(.headline)
+            Spacer()
+            if let raga = model.raga {
+                Text(svaras(raga))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .textCase(nil)
+    }
+
+    /// E.g. "S R G M P D N", or "S G m P D N / n D P m G R S" when the avroh differs.
+    private func svaras(_ raga: Raga) -> String {
+        let names = { (svaras: [Int]) in svaras.map { Pitch.sargam(midi: 60 + $0) }.joined(separator: " ") }
+        return raga.avroh == raga.aaroh ? names(raga.aaroh)
+            : names(raga.aaroh) + " / " + names(raga.avroh.reversed())
+    }
+}
+
 private struct ExerciseRow: View {
     let exercise: Exercise
     let isSelected: Bool
@@ -105,7 +146,7 @@ private struct ControlPanel: View {
         VStack(spacing: 14) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.selected.title)
+                    Text(model.selectedTitle)
                         .font(.headline)
                         .lineLimit(1)
                     Text("\(model.tempo) BPM · \(model.mode.title)\(transposeLabel)")

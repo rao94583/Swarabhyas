@@ -27,12 +27,17 @@ final class PracticeModel {
     static let tempoPresets = [60, 90, 120]
     static let transposeRange = -11...11
     static let octaveRange = -2...1
+    static let starterID = "starter"
+    static let lowestNoteRange = 36...72
     static let defaultInputDelayMs = 15
     static let inputDelayRange = -50...150
 
-    let exercises = Exercise.builtIn
-
+    /// The exercise set shown: "starter" for the original exercises, or a raga's id.
+    var ragaID: String { didSet { save(ragaID, .raga); selectRagaChanged(from: oldValue) } }
     var selectedID: String { didSet { save(selectedID, .exercise); restartIfPlaying() } }
+    /// The lowest note the instrument can play (sounding MIDI pitch). Paltas
+    /// reach down to mandra Pa, but not below this.
+    var lowestNote: Int { didSet { save(lowestNote, .lowestNote); restartIfPlaying() } }
     var tempo: Int { didSet { save(tempo, .tempo); restartIfPlaying() } }
     var mode: PracticeMode { didSet { save(mode.rawValue, .mode); restartIfPlaying() } }
     var transposeSemitones: Int { didSet { save(transposeSemitones, .semitones); restartIfPlaying() } }
@@ -65,9 +70,12 @@ final class PracticeModel {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let exercises = Exercise.builtIn
-        let savedID = defaults.string(forKey: Key.exercise.rawValue)
-        selectedID = exercises.contains { $0.id == savedID } ? savedID! : exercises[0].id
+        ragaID = defaults.string(forKey: Key.raga.rawValue).flatMap { id in
+            id == Self.starterID || Raga.all.contains { $0.id == id } ? id : nil
+        } ?? Self.starterID
+        selectedID = defaults.string(forKey: Key.exercise.rawValue) ?? ""
+        lowestNote = (defaults.object(forKey: Key.lowestNote.rawValue) as? Int)
+            .map { $0.clamped(to: Self.lowestNoteRange) } ?? 60
         tempo = (defaults.object(forKey: Key.tempo.rawValue) as? Int)
             .map { $0.clamped(to: Self.tempoRange) } ?? 60
         mode = defaults.string(forKey: Key.mode.rawValue).flatMap(PracticeMode.init) ?? .playAlong
@@ -92,7 +100,19 @@ final class PracticeModel {
         if defaults.bool(forKey: "autoplay") { play() }
     }
 
+    var raga: Raga? { Raga.all.first { $0.id == ragaID } }
+
+    /// The exercises of the chosen set. Paltas depend on Sa and the
+    /// instrument's lowest note, which decide how far into mandra they go.
+    var exercises: [Exercise] {
+        guard let raga else { return Exercise.builtIn }
+        return Palta.allCases.map { Exercise.palta($0, raga: raga, lowest: lowestNote - transpose) }
+    }
+
     var selected: Exercise { exercises.first { $0.id == selectedID } ?? exercises[0] }
+
+    /// E.g. "Yaman · Groups of three".
+    var selectedTitle: String { raga.map { "\($0.name) · \(selected.title)" } ?? selected.title }
 
     /// Total transposition in semitones; 0 means Sa = C4.
     var transpose: Int { transposeSemitones + 12 * transposeOctaves }
@@ -167,7 +187,7 @@ final class PracticeModel {
         scoreCompletedPhrases()
         tracker = nil
         if session.notes > 0 {
-            summary = SessionSummary(stats: session, title: selected.title, tempo: tempo, mode: mode,
+            summary = SessionSummary(stats: session, title: selectedTitle, tempo: tempo, mode: mode,
                                      duration: Date.now.timeIntervalSince(sessionStart))
         }
         session = SessionStats()
@@ -190,6 +210,17 @@ final class PracticeModel {
 
     // MARK: - Private
 
+    /// Keeps the same palta when switching ragas, e.g. Yaman's groups of
+    /// three after Bilawal's.
+    private func selectRagaChanged(from old: String) {
+        let palta = selectedID.hasPrefix(old + "-") ? String(selectedID.dropFirst(old.count + 1)) : nil
+        if let palta, let match = exercises.first(where: { $0.id == "\(ragaID)-\(palta)" }) {
+            selectedID = match.id
+        } else if !exercises.contains(where: { $0.id == selectedID }) {
+            selectedID = exercises[0].id
+        }
+    }
+
     private func restartIfPlaying() {
         if isPlaying { play() }
     }
@@ -210,7 +241,7 @@ final class PracticeModel {
 
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
-        case inputDelayMs, subdivisionClicks
+        case inputDelayMs, subdivisionClicks, raga, lowestNote
     }
 
     private func save(_ value: Any?, _ key: Key) {

@@ -106,6 +106,20 @@ The app is never submitted to the App Store. With a paid developer account,
 the development profile is valid for a year. Reinstalling with
 `make device` refreshes it.
 
+## Exercises
+
+A picker above the list chooses the exercise set: the original **starter
+exercises** (including chromatic transitions), or **paltas on a raga**:
+Bilawal, Yaman, Kafi, Bhairav, Bhairavi, Khamaj (shuddha Ni up, komal Ni
+down), Bhupali, Shivranjani and Malkauns. Each raga has seven paltas,
+generated from its svaras (`SwarabhyasCore/Sources/SwarabhyasCore/Ragas.swift`):
+aaroh and avroh, pairs, groups of three (in triplets), groups of four,
+skipping notes, turning back (SRGR RGmG…) and repeated notes. Paltas run from
+as low as mandra Pa up to taar Sa and back, split into phrases of at most four
+beats for echo mode. They never go below the instrument's lowest note
+(Settings → Transpose, default C4): with Sa at C4 they start on Sa, and with
+Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
+
 ## Settings and behavior
 
 - Tempo is 30–180 BPM (default 60), in steps of ±1 or ±5, with 60/90/120

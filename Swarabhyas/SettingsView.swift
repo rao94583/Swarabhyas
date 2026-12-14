@@ -18,6 +18,9 @@ struct SettingsView: View {
                         LabeledContent("Octaves", value: signed(model.transposeOctaves))
                     }
                     LabeledContent("Sa sounds as", value: Pitch.name(midi: model.saPitch))
+                    Stepper(value: $model.lowestNote, in: PracticeModel.lowestNoteRange) {
+                        LabeledContent("Instrument's lowest note", value: Pitch.name(midi: model.lowestNote))
+                    }
                     if model.transpose != 0 {
                         Button("Reset to C4") {
                             model.transposeSemitones = 0
@@ -27,7 +30,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Transpose")
                 } footer: {
-                    Text("Concert pitch, A4 = 440 Hz. Set the Brisa to the same sounding pitch.")
+                    Text("Concert pitch, A4 = 440 Hz. Set the Brisa to the same sounding pitch. Paltas go down to mandra Pa, but not below the instrument's lowest note: with Sa at C4 and a lowest note of C4 they start on Sa; raise Sa to F4 to reach mandra Pa.")
                 }
 
                 Section("Display") {
