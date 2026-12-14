@@ -58,6 +58,9 @@ final class PracticeModel {
     private(set) var lastResult: SegmentResult?
     /// Set when a scored session stops; the summary sheet clears it.
     var summary: SessionSummary?
+    var showingSettings = false
+    /// Demo video only: score a simulated performance instead of MIDI input.
+    @ObservationIgnored var simulatedPlaying = false
 
     let midi = MIDIInput()
     let delayMeasurer = DelayMeasurer()
@@ -152,6 +155,11 @@ final class PracticeModel {
                                                                    subdivisionClicks: subdivisionClicks,
                                                                    instrument: instrument) else { return }
                 tracker = PerformanceTracker(rendered)
+                if simulatedPlaying {
+                    for note in DemoDirector.performance(for: rendered) {
+                        tracker!.noteOn(pitch: note.pitch, frame: note.frame)
+                    }
+                }
             } catch {
                 isPlaying = false
                 errorMessage = "Could not start audio: \(error.localizedDescription)"
@@ -183,6 +191,14 @@ final class PracticeModel {
     }
 
     func position() -> Loop.Position? { player.position() }
+
+    /// Demo video only.
+    var outputSampleRate: Int { player.outputSampleRate }
+
+    /// Demo video only.
+    func recordOutput(_ deliver: @escaping @Sendable ([Float], Double) -> Void) {
+        player.recordOutput(deliver)
+    }
 
     // MARK: - Scoring
 

@@ -118,6 +118,25 @@ final class LoopPlayer {
         return Int((Double(playerTime.sampleTime) + (elapsed - latency) * rate).rounded())
     }
 
+    /// For the demo video: passes everything the app plays, as mono samples
+    /// with the wall-clock time (seconds since 1970) of the first one.
+    func recordOutput(_ deliver: @escaping @Sendable ([Float], Double) -> Void) {
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 4096, format: nil, block: Self.outputTap(deliver))
+    }
+
+    private nonisolated static func outputTap(_ deliver: @escaping @Sendable ([Float], Double) -> Void) -> AVAudioNodeTapBlock {
+        { buffer, time in
+            guard let channels = buffer.floatChannelData else { return }
+            let count = Int(buffer.frameLength), channelCount = Int(buffer.format.channelCount)
+            var mono = [Float](repeating: 0, count: count)
+            for c in 0..<channelCount {
+                for i in 0..<count { mono[i] += channels[c][i] / Float(channelCount) }
+            }
+            let age = AVAudioTime.seconds(forHostTime: mach_absolute_time()) - AVAudioTime.seconds(forHostTime: time.hostTime)
+            deliver(mono, Date().timeIntervalSince1970 - age)
+        }
+    }
+
     // MARK: - Engine
 
     private func attachNodes() {

@@ -5,7 +5,6 @@ import SwiftUI
 /// controls pinned below it.
 struct PracticeView: View {
     @Environment(PracticeModel.self) private var model
-    @State private var showingSettings = false
     @State private var showingBluetooth = false
 
     var body: some View {
@@ -51,7 +50,7 @@ struct PracticeView: View {
                     .accessibilityHint("Connect a Bluetooth MIDI instrument to score your playing")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "slider.horizontal.3") { showingSettings = true }
+                    Button("Settings", systemImage: "slider.horizontal.3") { model.showingSettings = true }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -63,7 +62,7 @@ struct PracticeView: View {
             .sheet(item: $model.summary) { summary in
                 SummaryView(summary: summary)
             }
-            .sheet(isPresented: $showingSettings) {
+            .sheet(isPresented: $model.showingSettings) {
                 SettingsView()
                     .presentationDetents([.medium, .large])
             }

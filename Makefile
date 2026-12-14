@@ -12,7 +12,7 @@ CONFIG      ?= Release
 BUILD_DIR   := build
 XCODEBUILD  := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(BUILD_DIR) -quiet
 
-.PHONY: help test test-sim build sim device devices midi-monitor clean
+.PHONY: help test test-sim build sim device devices midi-monitor demo clean
 
 help:
 	@echo "make test                 core unit tests on the Mac (fast)"
@@ -22,6 +22,7 @@ help:
 	@echo "make devices              list connected iPhones"
 	@echo "make device DEVICE=udid   build ($(CONFIG)), install and launch on an iPhone"
 	@echo "make midi-monitor        print incoming MIDI on the Mac (ARGS=--all for everything)"
+	@echo "make demo                record the demo video in the simulator (build/demo)"
 	@echo "make clean"
 
 test:
@@ -57,6 +58,9 @@ midi-monitor:
 	@mkdir -p $(BUILD_DIR)
 	swiftc -O Tools/midi-monitor.swift -o $(BUILD_DIR)/midi-monitor
 	$(BUILD_DIR)/midi-monitor $(ARGS)
+
+demo:
+	python3 Tools/demo/make_demo.py
 
 clean:
 	rm -rf $(BUILD_DIR) SwarabhyasCore/.build

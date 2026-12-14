@@ -35,6 +35,9 @@ final class MIDIInput {
 
     var isConnected: Bool { !sourceNames.isEmpty }
 
+    /// Demo video only: appear connected to an instrument.
+    func simulateConnection(name: String) { sourceNames = [name] }
+
     private func connectSources() {
         var names: [String] = []
         var present = Set<MIDIEndpointRef>()

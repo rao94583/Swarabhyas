@@ -10,6 +10,12 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
+                Section("Sound") {
+                    Picker("Melody", selection: $model.instrument) {
+                        ForEach(Instrument.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+
                 Section {
                     Stepper(value: $model.transposeSemitones, in: PracticeModel.transposeRange) {
                         LabeledContent("Semitones", value: signed(model.transposeSemitones))
@@ -67,12 +73,6 @@ struct SettingsView: View {
                     Text("Metronome")
                 } footer: {
                     Text("A softer click between the beats, on every note of the exercise: halfway for two notes per beat, in thirds for triplets. Helps keep a steady pulse at slow tempos.")
-                }
-
-                Section("Sound") {
-                    Picker("Melody", selection: $model.instrument) {
-                        ForEach(Instrument.allCases) { Text($0.title).tag($0) }
-                    }
                 }
 
                 Section("Volume") {

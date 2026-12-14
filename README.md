@@ -56,6 +56,18 @@ beat zero, as the spec allows for the MVP. Rendering runs off the main
 thread, and a generation counter discards renders made obsolete by a later
 change.
 
+## Demo video
+
+`make demo` records a captioned 1920×1080 demo video in the simulator,
+`build/demo/Swarabhyas-demo.mp4`, plus `Swarabhyas-demo.srt` subtitles for
+YouTube. The app's demo mode (`-demo YES`, `Swarabhyas/DemoDirector.swift`)
+drives a scripted tour with its own default settings, shows scoring with a
+simulated performance, and logs its audio output and caption times.
+`Tools/demo/make_demo.py` records the simulator screen and lines up the
+soundtrack and captions. `Tools/demo/compose.swift` then draws the frames
+(phone, captions, title and end cards) and encodes them with AVFoundation.
+To change the tour or its captions, edit `DemoDirector.run()`.
+
 ## Working without the Xcode GUI
 
 Xcode must be **installed**: it provides the compiler, the iOS SDK, the
