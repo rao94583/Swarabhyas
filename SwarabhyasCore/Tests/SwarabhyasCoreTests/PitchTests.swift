@@ -42,6 +42,17 @@ struct PitchTests {
         #expect(Pitch.sargam(midi: 62, sa: 62) == "S")
     }
 
+    @Test func devanagari() {
+        #expect(Pitch.devanagari(midi: 60) == "सा")
+        #expect(Pitch.devanagari(midi: 61) == "रे\u{0952}")
+        #expect(Pitch.devanagari(midi: 63) == "ग\u{0952}")
+        #expect(Pitch.devanagari(midi: 66) == "म\u{0951}")
+        #expect(Pitch.devanagari(midi: 70) == "नि\u{0952}")
+        #expect(Pitch.devanagari(midi: 72) == "सा\u{0902}")
+        #expect(Pitch.devanagari(midi: 55) == "प\u{093C}")
+        #expect(Pitch.devanagari(midi: 59) == "न\u{093C}ि")
+    }
+
     @Test func svaras() {
         let s = { (midi: Int) in Pitch.svara(midi: midi) }
         #expect(s(60) == .init(syllable: "Sa", isKomal: false, isTivra: false, octave: 0))

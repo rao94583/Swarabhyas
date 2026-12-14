@@ -22,7 +22,7 @@ struct PracticeView: View {
             List {
                 Section {
                     ForEach(model.exercises) { exercise in
-                        ExerciseRow(exercise: exercise,
+                        ExerciseRow(exercise: exercise, summary: model.summary(of: exercise),
                                     isSelected: exercise.id == model.selectedID,
                                     isPlaying: model.isPlaying && exercise.id == model.selectedID)
                             .contentShape(Rectangle())
@@ -93,7 +93,7 @@ private struct RagaPicker: View {
             .font(.headline)
             Spacer()
             if let raga = model.raga {
-                Text(svaras(raga))
+                Text(model.svaraLine(raga))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -102,17 +102,11 @@ private struct RagaPicker: View {
         }
         .textCase(nil)
     }
-
-    /// E.g. "S R G M P D N", or "S G m P D N / n D P m G R S" when the avroh differs.
-    private func svaras(_ raga: Raga) -> String {
-        let names = { (svaras: [Int]) in svaras.map { Pitch.sargam(midi: 60 + $0) }.joined(separator: " ") }
-        return raga.avroh == raga.aaroh ? names(raga.aaroh)
-            : names(raga.aaroh) + " / " + names(raga.avroh.reversed())
-    }
 }
 
 private struct ExerciseRow: View {
     let exercise: Exercise
+    let summary: String
     let isSelected: Bool
     let isPlaying: Bool
 
@@ -126,7 +120,7 @@ private struct ExerciseRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.title)
                     .font(.headline)
-                Text("\(exercise.summary) · \(exercise.phrases.count) phrases")
+                Text("\(summary) · \(exercise.phrases.count) phrases")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

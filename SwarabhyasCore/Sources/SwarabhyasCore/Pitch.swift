@@ -66,5 +66,22 @@ public enum Pitch {
                      octave: Int((Double(offset) / 12).rounded(.down)))
     }
 
+    /// A svara in Devanagari: सा रे ग म प ध नि, with komal marked by a line
+    /// below (रे॒), tivra by a line above (म॑), taar by a dot above (सां) and
+    /// mandra by a dot below (प़).
+    public static func devanagari(midi: Int, sa: Int = 60) -> String {
+        let svara = svara(midi: midi, sa: sa)
+        // Consonant and vowel sign, so a mandra dot can go between them.
+        let (consonant, vowel) = [
+            "Sa": ("स", "ा"), "Re": ("र", "े"), "Ga": ("ग", ""), "Ma": ("म", ""),
+            "Pa": ("प", ""), "Dha": ("ध", ""), "Ni": ("न", "ि"),
+        ][svara.syllable]!
+        return consonant
+            + String(repeating: "\u{093C}", count: max(-svara.octave, 0))
+            + vowel
+            + (svara.isKomal ? "\u{0952}" : svara.isTivra ? "\u{0951}" : "")
+            + String(repeating: "\u{0902}", count: max(svara.octave, 0))
+    }
+
     private static func mod(_ a: Int, _ n: Int) -> Int { ((a % n) + n) % n }
 }

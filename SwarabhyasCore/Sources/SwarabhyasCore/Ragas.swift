@@ -89,6 +89,14 @@ extension Exercise {
         }
     }
 
+    /// What a palta's list entry shows: its first few groups, and the range
+    /// of the aaroh (written pitches).
+    public static func paltaPreview(_ palta: Palta, raga: Raga, lowest: Int = 60)
+        -> (groups: [[Int]], low: Int, high: Int) {
+        let up = line(raga.aaroh, from: max(55, lowest), to: 72)
+        return (Array(palta.groups(up).prefix(3)), up.first ?? 60, up.last ?? 72)
+    }
+
     /// How the palta begins, in sargam, e.g. "SRG RGM GMP… in triplets".
     static func summary(_ palta: Palta, up: [Int]) -> String {
         let name = { (pitch: Int) in Pitch.sargam(midi: pitch) }
