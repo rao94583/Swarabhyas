@@ -29,6 +29,7 @@ final class DemoDirector {
         }
         model.midi.simulateConnection(name: "AE-BRISA")
         model.simulatedPlaying = true
+        model.instrument = .panFlute
         mark("start")
 
         // The video tools show a title card over the first few seconds.
