@@ -45,17 +45,12 @@ extension PracticeModel {
         return start + "…" + (palta == .threes ? " in triplets" : "")
     }
 
-    /// A sounding pitch as inline text in the chosen notation, e.g.
-    /// "komal Ni", "tivra Ma", "Ṡa" (taar Sa) or "B♭4".
+    /// A sounding pitch as inline text in the chosen notation, e.g. "नि॒"
+    /// (komal Ni), "सां" (taar Sa) or "B♭4".
     func noteText(_ soundingPitch: Int) -> String {
         switch notation {
         case .sargam:
-            let svara = Pitch.svara(midi: soundingPitch, sa: saPitch)
-            // A combining dot above (taar) or below (mandra) the first letter.
-            let mark = svara.octave > 0 ? "\u{0307}" : svara.octave < 0 ? "\u{0323}" : ""
-            let syllable = svara.syllable.prefix(1) + String(repeating: mark, count: abs(svara.octave))
-                + svara.syllable.dropFirst()
-            return (svara.isKomal ? "komal " : svara.isTivra ? "tivra " : "") + syllable
+            return Pitch.devanagari(midi: soundingPitch, sa: saPitch)
         case .western:
             let (name, octave) = Notation.western(soundingPitch)
             return "\(name)\(octave)"

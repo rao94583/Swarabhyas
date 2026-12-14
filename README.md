@@ -150,9 +150,11 @@ Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
   and a stop button. The note is timed from the audio, so it changes when you
   hear it. In echo mode the response interval shows the note you should be
   playing, in gold on a darker background. Each note swells briefly at its
-  onset, so repeated notes are visible. Names are sargam (Sa Re Ga…, with
-  Bhatkhande komal/tivra lines and octave dots, relative to Sa) or Western
-  (sounding pitch), selectable in Settings; sargam is the default.
+  onset, so repeated notes are visible. Names are sargam in Devanagari (सा रे ग…,
+  with Bhatkhande komal/tivra lines and octave dots, relative to Sa) or
+  Western (sounding pitch), selectable in Settings; sargam is the default.
+  The raga line, palta descriptions and session summary use the same
+  notation.
 - **Scoring with a MIDI instrument.** Tap the keyboard icon at the top left
   to connect a Bluetooth MIDI instrument (a green dot shows it's connected).
   Note times are corrected by a fixed input delay (Settings → Scoring, default

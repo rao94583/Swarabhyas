@@ -51,6 +51,7 @@ struct PitchTests {
         #expect(Pitch.devanagari(midi: 72) == "सा\u{0902}")
         #expect(Pitch.devanagari(midi: 55) == "प\u{093C}")
         #expect(Pitch.devanagari(midi: 59) == "न\u{093C}ि")
+        #expect(Pitch.svara(midi: 70).devanagari == "नि")
     }
 
     @Test func svaras() {

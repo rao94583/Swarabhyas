@@ -132,7 +132,7 @@ private struct NoteName: View {
                 ForEach(0..<max(svara.octave, 0), id: \.self) { _ in Circle().frame(width: 18, height: 18) }
             }
             .frame(height: 36, alignment: .bottom)
-            Text(svara.syllable)
+            Text(svara.devanagari)
                 .font(.system(size: size, weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)

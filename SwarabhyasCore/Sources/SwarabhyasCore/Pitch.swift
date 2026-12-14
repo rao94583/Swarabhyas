@@ -52,6 +52,11 @@ public enum Pitch {
         public var isTivra: Bool
         /// 0 = madhya, 1 = taar (dot above), -1 = mandra (dot below), ...
         public var octave: Int
+
+        /// The syllable in Devanagari, without marks: सा रे ग म प ध नि.
+        public var devanagari: String {
+            ["Sa": "सा", "Re": "रे", "Ga": "ग", "Ma": "म", "Pa": "प", "Dha": "ध", "Ni": "नि"][syllable]!
+        }
     }
 
     public static func svara(midi: Int, sa: Int = 60) -> Svara {
