@@ -10,6 +10,10 @@ for you to echo it (**call and response**). Audio is the interface; there is
 no notation to read. Offline, no account, no microphone. See
 [SPEC.md](SPEC.md) for the full specification.
 
+**Demo video (85 s, captioned):**
+[Swarabhyas-demo.mp4](https://github.com/rao94583/Swarabhyas/releases/download/v0.2/Swarabhyas-demo.mp4),
+from the [v0.2 release](https://github.com/rao94583/Swarabhyas/releases/tag/v0.2).
+
 Swift 6, SwiftUI, AVAudioEngine; iOS 17 or later; no third-party
 dependencies.
 
