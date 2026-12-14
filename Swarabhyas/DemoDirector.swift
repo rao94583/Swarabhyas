@@ -33,40 +33,43 @@ final class DemoDirector {
 
         // The video tools show a title card over the first few seconds.
         await wait(4)
-        await caption("Pick an exercise, and it loops until you stop it.", for: 3.5)
+        await caption("Swarabhyas loops melodic exercises, so you can practice by ear.", for: 4)
+
+        model.ragaID = "bhairavi"
+        await caption("Ten ragas, each with its pakad and seven paltas.", for: 2.2)
+        model.ragaID = "malkauns"
+        await wait(2.2)
+        model.ragaID = "puriya-dhanashree"
+        await wait(2.2)
         model.ragaID = "yaman"
-        await caption("Paltas and the pakad for ten ragas.", for: 3.5)
+        await caption("Each raga's svaras are shown in Devanagari, or as Western note names.", for: 3.5)
+
         model.selectedID = "yaman-pakad"
         model.mode = .callAndResponse
         model.tempo = 72
-        await caption("Echo mode: the app plays a phrase, then it's your turn.", for: 3.5)
+        await caption("Echo mode: the app plays Yaman's pakad, then it's your turn.", for: 3.5)
 
         model.play()
-        await caption("While playing, the screen shows only the note: in sargam, or Western names.", for: 7)
-        await caption("Your turn, in gold: play the phrase back.", for: 7)
-        await caption("With a Bluetooth MIDI instrument, every note is scored. (Simulated playing here.)", for: 8)
-        model.stop()
-        await caption("After each session: a summary of how you did.", for: 6)
+        await caption("While it plays, the screen shows only the note.", for: 5)
+        await caption("Then it's your turn, in gold: play the phrase back.", for: 5.5)
+        await caption("A Roland Aerophone Brisa sends each note over Bluetooth MIDI, and the app scores it. (Simulated playing in this video.)", for: 7)
+        await caption("Each mark is one note of your last phrase: green on time, orange early or late, red wrong or missed.", for: 7)
+        await caption("A mark left of its line was early, right of it late, by as much as you missed.", for: 1)
+        await stopAtPhraseEnd(afterLoops: 2)
+        await caption("When you stop: notes right, notes on time, and how steady your timing was…", for: 4.5)
+        await caption("…and the trouble spots: the transitions that went wrong most often.", for: 5)
         model.summary = nil
-        model.simulatedPlaying = false
-
-        await wait(0.8)
-        model.showingSettings = true
-        await caption("Settings: sounds, transposition, metronome and scoring.", for: 3.5)
-        model.instrument = .shakuhachi
-        await caption("Sampled instruments: flute, shakuhachi, shehnai, harmonium and more.", for: 3.5)
-        model.showingSettings = false
-        await wait(0.8)
 
         model.ragaID = "bhairavi"
         model.selectedID = "bhairavi-threes"
         model.mode = .playAlong
         model.tempo = 90
-        await caption("Play along: groups of three in Bhairavi, on the shakuhachi.", for: 3)
+        await caption("Play along: Bhairavi in groups of three, looping without a gap.", for: 3)
         model.play()
-        await caption("Seamless loops, timed to the sample.", for: 11)
-        model.stop()
-        model.summary = nil
+        await wait(9)
+        await stopAtPhraseEnd()
+        model.summary = nil  // the summary was shown above
+        await caption("Coming next: scoring through the microphone, for any instrument.", for: 4)
         captions.append((now, ""))
 
         // The end card covers the last few seconds.
@@ -82,6 +85,27 @@ final class DemoDirector {
     private func caption(_ text: String, for seconds: Double) async {
         captions.append((now, text))
         await wait(seconds)
+    }
+
+    /// Stops at the end of the phrase or response interval playing, or at
+    /// the end of the given loop, fading out over the last moment so that
+    /// no note is cut off.
+    private func stopAtPhraseEnd(afterLoops loops: Int? = nil) async {
+        while model.playback == nil { await wait(0.02) }
+        let (rendered, frame) = model.playback!
+        let ends = rendered.loop.segments.filter { $0.kind != .call }.map { rendered.timing.frame(atTick: $0.endTick) }
+        let target = loops.map { $0 * rendered.frameCount }
+            ?? (0...).lazy.flatMap { k in ends.map { k * rendered.frameCount + $0 } }.first { $0 > frame }!
+        let fade = rendered.settings.sampleRate * 3 / 10
+        while let p = model.playback, p.frame < target - fade { await wait(0.01) }
+        let (melody, click) = (model.melodyVolume, model.clickVolume)
+        for step in 1...15 {
+            model.melodyVolume = melody * Double(15 - step) / 15
+            model.clickVolume = click * Double(15 - step) / 15
+            await wait(0.02)
+        }
+        model.stop()
+        (model.melodyVolume, model.clickVolume) = (melody, click)
     }
 
     private var marks: [String: Double] = [:]
@@ -112,7 +136,8 @@ final class DemoDirector {
 
     /// A plausible performance of a loop's scored phrases for ten
     /// repetitions: mostly on time, sometimes early, an occasional wrong or
-    /// missed note. Deterministic, so every recording looks the same.
+    /// missed note, and always late moving on from Ni, so that the summary
+    /// has a trouble spot. Deterministic, so every recording looks the same.
     static func performance(for rendered: RenderedLoop) -> [(pitch: Int, frame: Int)] {
         var seed: UInt64 = 42
         func random() -> Double {
@@ -125,10 +150,12 @@ final class DemoDirector {
         for iteration in 0..<10 {
             for segment in loop.segments where segment.kind != .call {
                 let shift = segment.kind == .response ? segment.endTick - segment.startTick : 0
-                for note in loop.notes where note.phraseIndex == segment.phraseIndex {
+                let phrase = loop.notes.filter { $0.phraseIndex == segment.phraseIndex }
+                for (i, note) in phrase.enumerated() {
                     let r = random()
                     if r < 0.03 { continue }  // missed
-                    let error = r < 0.15 ? -45 - 30 * random() : (random() - 0.55) * 50
+                    let afterNi = i > 0 && phrase[i - 1].pitch % 12 == 11
+                    let error = afterNi ? 65 + 25 * random() : r < 0.15 ? -45 - 30 * random() : (random() - 0.55) * 50
                     let pitch = note.pitch + rendered.settings.transpose + (r > 0.96 ? 1 : 0)
                     let frame = iteration * rendered.frameCount
                         + rendered.timing.frame(atTick: note.startTick + shift) + Int(error * ms)

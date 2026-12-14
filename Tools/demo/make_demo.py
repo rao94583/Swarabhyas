@@ -121,7 +121,7 @@ def srt(timeline, path):
         return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
     entries = [(0, timeline["titleEnd"], "Swarabhyas: melodic practice by ear. Listen. Repeat. Master.")]
     entries += [(c["start"], c["end"], c["text"]) for c in timeline["captions"]]
-    entries += [(timeline["endStart"], timeline["duration"], "Swarabhyas, on GitHub: github.com/rao94583/Swarabhyas")]
+    entries += [(timeline["endStart"], timeline["duration"], "Swarabhyas, on GitHub: github.com/rao94583/Swarabhyas. Made for the Roland Aerophone Brisa.")]
     with open(path, "w") as f:
         for i, (start, end, text) in enumerate(entries, 1):
             f.write(f"{i}\n{stamp(start)} --> {stamp(end)}\n{text}\n\n")

@@ -192,6 +192,13 @@ final class PracticeModel {
 
     func position() -> Loop.Position? { player.position() }
 
+    /// Demo video only: the loop playing and the frame being heard.
+    var playback: (rendered: RenderedLoop, frame: Int)? {
+        guard let rendered = player.current, let frame = player.heardFrame(atHostTime: mach_absolute_time())
+        else { return nil }
+        return (rendered, frame)
+    }
+
     /// Demo video only.
     var outputSampleRate: Int { player.outputSampleRate }
 

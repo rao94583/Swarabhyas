@@ -100,7 +100,7 @@ let titleCard = card([("Swarabhyas", font(120, .bold), cream, 150),
                       ("Melodic practice by ear, for iPhone", font(34), gold, 56)], iconSize: 280)
 let endCard = card([("Swarabhyas", font(100, .bold), cream, 130),
                     ("github.com/rao94583/Swarabhyas", font(44, .medium), gold, 70),
-                    ("Swift · SwiftUI · AVAudioEngine", font(30), cream, 50)], iconSize: 220)
+                    ("Made for the Roland Aerophone Brisa · Swift · SwiftUI", font(30), cream, 50)], iconSize: 220)
 
 let captionImages: [CGImage] = timeline.captions.map { caption in
     image(Int(leftWidth), 520) { c in
