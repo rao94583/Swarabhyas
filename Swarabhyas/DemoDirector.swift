@@ -30,6 +30,9 @@ final class DemoDirector {
         model.midi.simulateConnection(name: "AE-BRISA")
         model.simulatedPlaying = true
         model.instrument = .panFlute
+        // A click on every note position, as when practising: otherwise
+        // half-beat notes in a response interval fall between clicks.
+        model.subdivisionClicks = true
         mark("start")
 
         // The video tools show a title card over the first few seconds.
