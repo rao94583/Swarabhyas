@@ -192,9 +192,10 @@ Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
   often, and suggests 5 BPM faster after a clean session. Expected notes are
   at sounding pitch, so the instrument's transposition must match the app's.
   The scoring logic is in `SwarabhyasCore/Sources/SwarabhyasCore/Performance.swift`.
-- *Subdivision clicks* (Settings → Metronome, off by default) adds a softer,
+- *Subdivision clicks* (Settings → Metronome, on by default) adds a softer,
   lower click between the beats, on every note position: halfway for two
-  notes per beat, in thirds for triplets.
+  notes per beat, in thirds for triplets. Without them, half-beat notes in
+  a response interval fall between clicks and are hard to place.
 - *Keep screen on while playing* (default on) stops auto-lock during practice.
   You can still lock the phone, and playback continues in the background.
 - Exercise, tempo, mode, transposition, volumes and display options are

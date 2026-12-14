@@ -91,7 +91,7 @@ final class PracticeModel {
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
-        subdivisionClicks = defaults.bool(forKey: Key.subdivisionClicks.rawValue)
+        subdivisionClicks = defaults.object(forKey: Key.subdivisionClicks.rawValue) as? Bool ?? true
         instrument = defaults.string(forKey: Key.instrument.rawValue).flatMap(Instrument.init) ?? .flute
         inputDelayMs = (defaults.object(forKey: Key.inputDelayMs.rawValue) as? Int)
             .map { $0.clamped(to: Self.inputDelayRange) } ?? Self.defaultInputDelayMs
