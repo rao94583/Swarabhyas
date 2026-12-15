@@ -22,7 +22,7 @@ struct PlayingView: View {
                 }
                 VStack {
                     if model.midi.isConnected {
-                        ResultStrip(result: model.lastResult)
+                        ResultStrip(result: model.lastResult, name: model.noteText)
                             .padding(.top, 24)
                     }
                     Spacer()
@@ -64,9 +64,11 @@ struct PlayingView: View {
 /// tick at the exact time and moves left (early) or right (late) by the size
 /// of the error; the shaded band around the tick is what counts as on time.
 /// Green: on time. Orange: right note, early or late. Red: wrong note
-/// (filled) or missed (hollow).
+/// (filled) or missed (hollow). The expected note is written under each mark.
 private struct ResultStrip: View {
     let result: SegmentResult?
+    /// A sounding pitch in the chosen notation.
+    let name: (Int) -> String
 
     private let mark: CGFloat = 12
 
@@ -74,7 +76,7 @@ private struct ResultStrip: View {
     private var cell: CGFloat { min(36, 340 / CGFloat(max(result?.notes.count ?? 1, 1))) }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(alignment: .top, spacing: 2) {
             ForEach(Array((result?.notes ?? []).enumerated()), id: \.offset) { _, note in
                 noteCell(note)
             }
@@ -82,11 +84,12 @@ private struct ResultStrip: View {
                 Text("+\(extras)")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.red)
+                    .frame(height: mark + 10)
                     .padding(.leading, 4)
                     .accessibilityLabel("\(extras) extra notes")
             }
         }
-        .frame(height: 24)
+        .frame(height: 44, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: result)
     }
 
@@ -95,23 +98,30 @@ private struct ResultStrip: View {
         let range = 3 * note.toleranceMs
         let half = cell / 2 - mark / 2
         let x = note.timingErrorMs.map { CGFloat(max(-1, min(1, $0 / range))) * half } ?? 0
-        return ZStack {
-            Capsule()
-                .fill(Color.brandCream.opacity(0.12))
-                .frame(width: half * 2 / 3 + mark, height: mark + 6)
-            Rectangle()
-                .fill(Color.brandCream.opacity(0.35))
-                .frame(width: 1, height: mark + 10)
-            switch note.outcome {
-            case .missed:
-                Circle().strokeBorder(.red, lineWidth: 2).frame(width: mark, height: mark)
-            case .wrongNote:
-                Circle().fill(.red).frame(width: mark, height: mark).offset(x: x)
-            case .early, .late:
-                Circle().fill(.orange).frame(width: mark, height: mark).offset(x: x)
-            case .onTime:
-                Circle().fill(.green).frame(width: mark, height: mark).offset(x: x)
+        return VStack(spacing: 4) {
+            ZStack {
+                Capsule()
+                    .fill(Color.brandCream.opacity(0.12))
+                    .frame(width: half * 2 / 3 + mark, height: mark + 6)
+                Rectangle()
+                    .fill(Color.brandCream.opacity(0.35))
+                    .frame(width: 1, height: mark + 10)
+                switch note.outcome {
+                case .missed:
+                    Circle().strokeBorder(.red, lineWidth: 2).frame(width: mark, height: mark)
+                case .wrongNote:
+                    Circle().fill(.red).frame(width: mark, height: mark).offset(x: x)
+                case .early, .late:
+                    Circle().fill(.orange).frame(width: mark, height: mark).offset(x: x)
+                case .onTime:
+                    Circle().fill(.green).frame(width: mark, height: mark).offset(x: x)
+                }
             }
+            Text(name(note.expected))
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(Color.brandCream.opacity(0.8))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
         .frame(width: cell)
     }
