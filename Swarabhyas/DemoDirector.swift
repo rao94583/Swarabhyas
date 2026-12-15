@@ -54,7 +54,7 @@ final class DemoDirector {
         await caption("While it plays, the screen shows only the note.", for: 5)
         await caption("Then it's your turn, in gold: play the phrase back.", for: 5.5)
         await caption("A Roland Aerophone Brisa sends each note over Bluetooth MIDI, and the app scores it. (Simulated playing in this video.)", for: 7)
-        await caption("Each mark is one note of your last phrase: green on time, orange early or late, red wrong or missed.", for: 7)
+        await caption("Each mark is one note of your last phrase, named below it: green on time, orange early or late, red wrong or missed.", for: 7)
         await caption("A mark left of its line was early, right of it late, by as much as you missed.", for: 1)
         await stopAtPhraseEnd(afterLoops: 2)
         await caption("When you stop: notes right, notes on time, and how steady your timing was…", for: 4.5)

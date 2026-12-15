@@ -186,8 +186,8 @@ Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
   (`SwarabhyasCore/Sources/SwarabhyasCore/Onsets.swift`) and compares that
   with the MIDI timestamps. The microphone is used only on that screen.
   While playing, a strip at the top shows the last phrase you played, one
-  mark per note: green on time, orange right note but early or late, red
-  wrong (filled) or missed (hollow). Each mark sits on a tick at the exact
+  mark per note, with the note's name under it: green on time, orange right
+  note but early or late, red wrong (filled) or missed (hollow). Each mark sits on a tick at the exact
   time and moves left or right by the size of the timing error; the shaded
   band is what counts as on time (within 40 ms, or a quarter of the note at
   fast tempos). In echo mode the response intervals are scored; in play
