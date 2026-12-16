@@ -92,6 +92,20 @@ struct RendererTests {
         }
     }
 
+    @Test func silentResponses() {
+        let loop = Loop(exercise: scale, mode: .callAndResponse)
+        let r = Renderer.render(loop, settings: RenderSettings(tempo: 90, sampleRate: 44100, subdivisionClicks: true,
+                                                               silentResponses: true))
+        for segment in loop.segments {
+            let range = r.timing.frame(atTick: segment.startTick)..<r.timing.frame(atTick: segment.endTick)
+            if segment.kind == .response {
+                #expect(r.click[range].allSatisfy { $0 == 0 })
+            } else {
+                #expect(Self.onsets(Array(r.click[range])).count == segment.beats * scale.subdivision)
+            }
+        }
+    }
+
     @Test func loopEdgesAreQuiet() {
         for exercise in Exercise.builtIn {
             for mode in PracticeMode.allCases {

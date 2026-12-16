@@ -35,14 +35,18 @@ public struct RenderSettings: Hashable, Sendable {
     /// Also click, more quietly, on each subdivision of the beat that the
     /// exercise uses: halfway for two notes per beat, thirds for triplets.
     public var subdivisionClicks: Bool
+    /// No clicks in response intervals, so that the answer needn't start on
+    /// the beat (for scoring with relative timing).
+    public var silentResponses: Bool
 
     public init(tempo: Int, sampleRate: Int, transpose: Int = 0, a4: Double = 440,
-                subdivisionClicks: Bool = false) {
+                subdivisionClicks: Bool = false, silentResponses: Bool = false) {
         self.tempo = tempo
         self.sampleRate = sampleRate
         self.transpose = transpose
         self.a4 = a4
         self.subdivisionClicks = subdivisionClicks
+        self.silentResponses = silentResponses
     }
 }
 
@@ -118,13 +122,15 @@ public enum Renderer {
 
         // A short decaying ping on every beat; the first beat of each phrase
         // and of each response interval is accented. Optionally a softer,
-        // lower ping on each subdivision.
+        // lower ping on each subdivision. Optionally none in response intervals.
         let segmentStarts = Set(loop.segments.map(\.startTick))
+        let silent = settings.silentResponses ? loop.segments.filter { $0.kind == .response } : []
         let clickLength = Int(clickSeconds * sr)
         let subdivisions = settings.subdivisionClicks ? loop.exercise.subdivision : 1
         click.withUnsafeMutableBufferPointer { out in
             for k in 0..<loop.beats * subdivisions {
                 let tick = k * ticksPerBeat / subdivisions
+                if silent.contains(where: { $0.startTick <= tick && tick < $0.endTick }) { continue }
                 let (frequency, relativeGain) =
                     k % subdivisions != 0 ? (subdivisionClickFrequency, subdivisionClickGain)
                     : segmentStarts.contains(tick) ? (accentClickFrequency, accentClickGain)

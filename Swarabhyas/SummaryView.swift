@@ -15,7 +15,10 @@ struct SummaryView: View {
                 Section {
                     LabeledContent("Notes right", value: percent(stats.correctPitch))
                     LabeledContent("On time", value: percent(stats.onTime))
-                    if let mean = stats.meanTimingMs {
+                    if let entry = stats.meanEntryMs {
+                        // Timing is relative to each answer's start, so its mean is about zero.
+                        LabeledContent("Average entry", value: timing(entry))
+                    } else if let mean = stats.meanTimingMs {
                         LabeledContent("Average timing", value: timing(mean))
                     }
                     if let spread = stats.timingSpreadMs {

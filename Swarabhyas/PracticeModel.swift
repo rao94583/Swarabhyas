@@ -47,6 +47,9 @@ final class PracticeModel {
     var notation: NotationDisplay { didSet { save(notation.rawValue, .notation) } }
     var instrument: Instrument { didSet { save(instrument.rawValue, .instrument); restartIfPlaying() } }
     var subdivisionClicks: Bool { didSet { save(subdivisionClicks, .subdivisionClicks); restartIfPlaying() } }
+    /// In call and response, no clicks while you answer, and the answer is
+    /// scored for steady timing rather than for being on the beat.
+    var relativeEcho: Bool { didSet { save(relativeEcho, .relativeEcho); restartIfPlaying() } }
     var keepScreenOn: Bool { didSet { save(keepScreenOn, .keepScreenOn); updateIdleTimer() } }
     /// How long after you play a note it reaches the app. Bluetooth MIDI on
     /// iOS sends every 11.25-15 ms, so 15 ms is a typical figure.
@@ -92,6 +95,7 @@ final class PracticeModel {
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
         subdivisionClicks = defaults.object(forKey: Key.subdivisionClicks.rawValue) as? Bool ?? true
+        relativeEcho = defaults.bool(forKey: Key.relativeEcho.rawValue)
         instrument = defaults.string(forKey: Key.instrument.rawValue).flatMap(Instrument.init) ?? .flute
         inputDelayMs = (defaults.object(forKey: Key.inputDelayMs.rawValue) as? Int)
             .map { $0.clamped(to: Self.inputDelayRange) } ?? Self.defaultInputDelayMs
@@ -153,8 +157,9 @@ final class PracticeModel {
             do {
                 guard let rendered = try await player.play(loop, tempo: tempo, transpose: transpose,
                                                                    subdivisionClicks: subdivisionClicks,
+                                                                   silentResponses: relativeEcho,
                                                                    instrument: instrument) else { return }
-                tracker = PerformanceTracker(rendered)
+                tracker = PerformanceTracker(rendered, relativeTiming: relativeEcho)
                 if simulatedPlaying {
                     for note in DemoDirector.performance(for: rendered) {
                         tracker!.noteOn(pitch: note.pitch, frame: note.frame)
@@ -179,7 +184,7 @@ final class PracticeModel {
         do {
             guard let rendered = try player.restart() else { return }
             scoreCompletedPhrases()
-            tracker = PerformanceTracker(rendered)
+            tracker = PerformanceTracker(rendered, relativeTiming: relativeEcho)
         } catch {
             stop()
             errorMessage = "Could not restart audio: \(error.localizedDescription)"
@@ -283,7 +288,7 @@ final class PracticeModel {
 
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
-        case inputDelayMs, subdivisionClicks, raga, lowestNote, instrument
+        case inputDelayMs, subdivisionClicks, raga, lowestNote, instrument, relativeEcho
     }
 
     private func save(_ value: Any?, _ key: Key) {

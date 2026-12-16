@@ -65,6 +65,8 @@ struct PlayingView: View {
 /// of the error; the shaded band around the tick is what counts as on time.
 /// Green: on time. Orange: right note, early or late. Red: wrong note
 /// (filled) or missed (hollow). The expected note is written under each mark.
+/// With relative timing the ticks are where the notes belong given when the
+/// answer started, and a line below says how early or late that was.
 private struct ResultStrip: View {
     let result: SegmentResult?
     /// A sounding pitch in the chosen notation.
@@ -76,6 +78,17 @@ private struct ResultStrip: View {
     private var cell: CGFloat { min(36, 340 / CGFloat(max(result?.notes.count ?? 1, 1))) }
 
     var body: some View {
+        VStack(spacing: 2) {
+            marks
+            if let offset = result?.entryOffsetMs {
+                Text(entry(offset))
+                    .font(.caption)
+                    .foregroundStyle(Color.brandCream.opacity(0.7))
+            }
+        }
+    }
+
+    private var marks: some View {
         HStack(alignment: .top, spacing: 2) {
             ForEach(Array((result?.notes ?? []).enumerated()), id: \.offset) { _, note in
                 noteCell(note)
@@ -91,6 +104,11 @@ private struct ResultStrip: View {
         }
         .frame(height: 44, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: result)
+    }
+
+    private func entry(_ ms: Double) -> String {
+        let rounded = Int(ms.rounded())
+        return rounded == 0 ? "Came in on the beat" : "Came in \(abs(rounded)) ms \(rounded < 0 ? "early" : "late")"
     }
 
     private func noteCell(_ note: NoteResult) -> some View {

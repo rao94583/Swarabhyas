@@ -154,6 +154,112 @@ struct PerformanceTests {
         #expect(!stats.readyForFasterTempo)
     }
 
+    // MARK: Relative timing (echo mode). At 60 BPM the scale's notes are 500 ms.
+
+    func relative() -> (RenderedLoop, PerformanceTracker, Loop.Segment) {
+        let r = render(.callAndResponse)
+        return (r, PerformanceTracker(r, relativeTiming: true), r.loop.segments[1])
+    }
+
+    func frame(_ r: RenderedLoop, _ tick: Int) -> Int { r.timing.frame(atTick: tick) }
+
+    @Test(arguments: [-200.0, 0, 300, 450])
+    func comingInEarlyOrLateCostsNothing(offsetMs: Double) {
+        var (r, tracker, response) = relative()
+        perform(&tracker, r, segment: response) { _, _, frame in frame += ms(offsetMs); return true }
+        let result = tracker.advance(toFrame: r.frameCount)[0]
+        #expect(result.notes.allSatisfy { $0.outcome == .onTime && abs($0.timingErrorMs!) < 0.1 })
+        #expect(abs(result.entryOffsetMs! - offsetMs) < 0.1)
+        #expect(result.extraNotes == 0)
+    }
+
+    @Test func absoluteTimingMisreadsALateAnswer() {
+        let r = render(.callAndResponse)
+        var tracker = PerformanceTracker(r)
+        perform(&tracker, r, segment: r.loop.segments[1]) { _, _, frame in frame += ms(300); return true }
+        let result = tracker.advance(toFrame: r.frameCount)[0]
+        #expect(!result.notes.contains { $0.outcome == .onTime })
+        #expect(result.entryOffsetMs == nil)
+    }
+
+    @Test func scoredAsSoonAsTheLastNoteIsDue() {
+        var (r, tracker, response) = relative()
+        perform(&tracker, r, segment: response) { _, _, frame in frame += ms(100); return true }
+        // The last note is due 3.5 s into the response, 100 ms late; it has
+        // half its length to arrive.
+        let due = frame(r, response.startTick) + ms(3500 + 100 + 250)
+        #expect(tracker.advance(toFrame: due - 1).isEmpty)
+        #expect(tracker.advance(toFrame: due).count == 1)
+    }
+
+    @Test func aPauseEndsTheAnswer() {
+        var (r, tracker, response) = relative()
+        perform(&tracker, r, segment: response) { i, _, frame in frame += ms(100); return i < 3 }
+        // Notes are 500 ms apart, so a pause of 500 ms + half a beat closes it.
+        let lastNote = frame(r, response.startTick) + ms(1000 + 100)
+        #expect(tracker.advance(toFrame: lastNote + ms(999)).isEmpty)
+        let result = tracker.advance(toFrame: lastNote + ms(1000))[0]
+        #expect(result.notes.map(\.outcome) == [.onTime, .onTime, .onTime] + Array(repeating: .missed, count: 5))
+    }
+
+    @Test func theNextCallEndsTheAnswer() {
+        var (r, tracker, response) = relative()
+        perform(&tracker, r, segment: response) { _, _, frame in frame += ms(600); return true }
+        let end = frame(r, response.endTick)
+        #expect(tracker.advance(toFrame: end - 1).isEmpty)
+        let result = tracker.advance(toFrame: end)[0]
+        #expect(result.notes.prefix(7).allSatisfy { $0.outcome == .onTime })
+        #expect(result.notes[7].outcome == .missed)
+    }
+
+    @Test func nothingPlayed() {
+        var (r, tracker, response) = relative()
+        let result = tracker.advance(toFrame: frame(r, response.endTick))[0]
+        #expect(result.notes.allSatisfy { $0.outcome == .missed })
+        #expect(result.entryOffsetMs == nil)
+    }
+
+    @Test func aMissedFirstNoteOrAStrayDoesNotShiftTheAnswer() {
+        var (r, tracker, response) = relative()
+        perform(&tracker, r, segment: response) { i, _, frame in frame += ms(300); return i > 0 }
+        tracker.noteOn(pitch: 50, frame: frame(r, response.startTick) - ms(200))  // a stray before it
+        let result = tracker.advance(toFrame: r.frameCount)[0]
+        #expect(result.notes[0].outcome == .missed)
+        #expect(result.notes.dropFirst().allSatisfy { $0.outcome == .onTime })
+        #expect(abs(result.entryOffsetMs! - 300) < 0.1)
+        #expect(result.extraNotes == 1)
+    }
+
+    @Test func playingAlongWithTheCallIsNotTheAnswer() {
+        var (r, tracker, response) = relative()
+        perform(&tracker, r, segment: r.loop.segments[0])
+        let result = tracker.advance(toFrame: frame(r, response.endTick))[0]
+        #expect(result.notes.allSatisfy { $0.outcome == .missed })
+        #expect(result.extraNotes == 0)
+    }
+
+    @Test func aDifferentTempoStillShows() {
+        var (r, tracker, response) = relative()
+        // Each note 50 ms later than the one before: slower than the call.
+        // Relative to the median, the errors run from -175 to +175 ms.
+        perform(&tracker, r, segment: response) { i, _, frame in frame += ms(50 * Double(i)); return true }
+        let result = tracker.advance(toFrame: r.frameCount)[0]
+        #expect(result.notes.map(\.outcome) == [.early, .early, .early, .onTime, .onTime, .late, .late, .late])
+    }
+
+    @Test func sessionStatsCollectEntryOffsets() {
+        var (r, tracker, response) = relative()
+        var stats = SessionStats()
+        for (iteration, offset) in [100.0, 300].enumerated() {
+            perform(&tracker, r, segment: response, loopIteration: iteration) { _, _, frame in
+                frame += ms(offset); return true
+            }
+        }
+        for result in tracker.advance(toFrame: 2 * r.frameCount) { stats.add(result) }
+        #expect(abs(stats.meanEntryMs! - 200) < 0.1)
+        #expect(stats.onTime == 16)
+    }
+
     @Test func detectsAnOctaveMismatch() {
         let r = render(.playAlong)
         var tracker = PerformanceTracker(r)

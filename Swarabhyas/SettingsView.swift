@@ -68,6 +68,14 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Relative timing", isOn: $model.relativeEcho)
+                } header: {
+                    Text("Call and response")
+                } footer: {
+                    Text("No metronome while you answer, and you needn't come in on the beat: your notes are timed against each other, so what counts is playing them evenly at the call's tempo. The strip shows how early or late you came in.")
+                }
+
+                Section {
                     Toggle("Subdivision clicks", isOn: $model.subdivisionClicks)
                 } header: {
                     Text("Metronome")

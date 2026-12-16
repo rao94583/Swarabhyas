@@ -196,6 +196,16 @@ Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
   often, and suggests 5 BPM faster after a clean session. Expected notes are
   at sounding pitch, so the instrument's transposition must match the app's.
   The scoring logic is in `SwarabhyasCore/Sources/SwarabhyasCore/Performance.swift`.
+- *Relative timing* (Settings → Call and response, off by default) silences
+  the metronome while you answer and times your notes against each other
+  rather than the beat, so coming in early or late costs nothing but uneven
+  notes or a different tempo still do. The answer starts with your first
+  note after the call (up to half a note before its end) and is scored when
+  its last note is due, after a pause longer than any in the phrase, or when
+  the next call starts, whichever is first. Its offset from the beat is the
+  median timing error of the right notes, so a stray or missed first note
+  doesn't shift it. The strip says how early or late you came in, and the
+  summary shows the average entry instead of the average timing.
 - *Subdivision clicks* (Settings → Metronome, on by default) adds a softer,
   lower click between the beats, on every note position: halfway for two
   notes per beat, in thirds for triplets. Without them, half-beat notes in
