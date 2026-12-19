@@ -212,6 +212,16 @@ Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
   a response interval fall between clicks and are hard to place.
 - *Keep screen on while playing* (default on) stops auto-lock during practice.
   You can still lock the phone, and playback continues in the background.
+- *Listen in the background* (Settings → Instrument, default on) keeps the
+  app reading MIDI while another app plays, so you can practice along with
+  a backing track on YouTube or Apple Music. With the iPhone's USB output
+  connected to the Brisa's USB port, the backing track is mixed into the
+  Brisa's headphones; but the Brisa hangs after about 30 seconds of playing
+  (last note stuck, then it shuts down) if nothing reads its USB MIDI
+  output. Open Swarabhyas first, then switch to the other app. While the
+  app is in the background with an instrument connected and no exercise
+  playing, `BackgroundKeeper` plays silence, mixed with the other app's
+  audio, so that iOS doesn't suspend it.
 - Exercise, tempo, mode, transposition, volumes and display options are
   saved.
 - Interruptions such as calls or Siri stop playback, which resumes if iOS

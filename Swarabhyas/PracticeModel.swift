@@ -51,11 +51,15 @@ final class PracticeModel {
     /// scored for steady timing rather than for being on the beat.
     var relativeEcho: Bool { didSet { save(relativeEcho, .relativeEcho); restartIfPlaying() } }
     var keepScreenOn: Bool { didSet { save(keepScreenOn, .keepScreenOn); updateIdleTimer() } }
+    /// Go on reading MIDI in the background while another app plays; see BackgroundKeeper.
+    var listenInBackground: Bool { didSet { save(listenInBackground, .listenInBackground); updateBackgroundKeeper() } }
+    /// Set by the app as it moves to and from the background.
+    @ObservationIgnored var isInBackground = false { didSet { updateBackgroundKeeper() } }
     /// How long after you play a note it reaches the app. Bluetooth MIDI on
     /// iOS sends every 11.25-15 ms, so 15 ms is a typical figure.
     var inputDelayMs: Int { didSet { save(inputDelayMs, .inputDelayMs) } }
 
-    private(set) var isPlaying = false { didSet { updateIdleTimer() } }
+    private(set) var isPlaying = false { didSet { updateIdleTimer(); updateBackgroundKeeper() } }
     private(set) var errorMessage: String?
     /// The most recently scored phrase, for the strip on the practice screen.
     private(set) var lastResult: SegmentResult?
@@ -69,6 +73,7 @@ final class PracticeModel {
     let delayMeasurer = DelayMeasurer()
 
     @ObservationIgnored private let player = LoopPlayer()
+    @ObservationIgnored private let backgroundKeeper = BackgroundKeeper()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var tracker: PerformanceTracker?
     @ObservationIgnored private var session = SessionStats()
@@ -94,6 +99,7 @@ final class PracticeModel {
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
+        listenInBackground = defaults.object(forKey: Key.listenInBackground.rawValue) as? Bool ?? true
         subdivisionClicks = defaults.object(forKey: Key.subdivisionClicks.rawValue) as? Bool ?? true
         relativeEcho = defaults.bool(forKey: Key.relativeEcho.rawValue)
         instrument = defaults.string(forKey: Key.instrument.rawValue).flatMap(Instrument.init) ?? .flute
@@ -286,9 +292,19 @@ final class PracticeModel {
         UIApplication.shared.isIdleTimerDisabled = isPlaying && keepScreenOn
     }
 
+    /// While the app's own loop plays it stays awake anyway, and that loop's
+    /// audio session doesn't mix with other apps.
+    private func updateBackgroundKeeper() {
+        if isInBackground && !isPlaying && listenInBackground && midi.isConnected {
+            backgroundKeeper.start()
+        } else {
+            backgroundKeeper.stop()
+        }
+    }
+
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
-        case inputDelayMs, subdivisionClicks, raga, lowestNote, instrument, relativeEcho
+        case inputDelayMs, subdivisionClicks, raga, lowestNote, instrument, relativeEcho, listenInBackground
     }
 
     private func save(_ value: Any?, _ key: Key) {

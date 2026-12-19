@@ -68,6 +68,14 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Listen in the background", isOn: $model.listenInBackground)
+                } header: {
+                    Text("Instrument")
+                } footer: {
+                    Text("Keeps reading the instrument's MIDI while another app plays, such as a backing track on YouTube. A Brisa connected by USB hangs after about 30 seconds of playing when nothing reads its MIDI.")
+                }
+
+                Section {
                     Toggle("Relative timing", isOn: $model.relativeEcho)
                 } header: {
                     Text("Call and response")
