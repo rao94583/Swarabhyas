@@ -4,52 +4,73 @@ import SwiftUI
 /// Shown while an exercise plays: only the current note, large, and a stop
 /// button. The note is the one sounding, or in a response interval the one
 /// you should be playing, timed from the audio clock. Response intervals are
-/// shown in gold on a darker background.
+/// shown in gold on a darker background. With an iPhone Duo open, the note
+/// is above the fold, larger, and the scoring and buttons are below it.
 struct PlayingView: View {
     @Environment(PracticeModel.self) private var model
 
     var body: some View {
-        TimelineView(.animation) { _ in
-            let position = model.position()
-            let yourTurn = position?.segment.kind == .response
-            ZStack {
-                (yourTurn ? Color.yourTurnBackground : Color.brandGreen)
-                    .ignoresSafeArea()
-                if let note = position?.note {
-                    NoteName(pitch: note.pitch, notation: model.notation, transpose: model.transpose)
-                        .foregroundStyle(yourTurn ? Color.brandGold : Color.brandCream)
-                        .scaleEffect(pulse(position))
-                }
-                VStack {
-                    if model.midi.isConnected {
-                        ResultStrip(result: model.lastResult, name: model.noteText)
-                            .padding(.top, 24)
-                    }
-                    Spacer()
-                    HStack(spacing: 48) {
-                        Button(action: model.restart) {
-                            Image(systemName: "backward.end.fill")
-                                .font(.largeTitle)
-                                .frame(width: 88, height: 88)
-                                .foregroundStyle(Color.brandCream)
-                                .overlay(Circle().strokeBorder(Color.brandCream, lineWidth: 3))
+        FoldReader { fold in
+            TimelineView(.animation) { _ in
+                let position = model.position()
+                let yourTurn = position?.segment.kind == .response
+                ZStack {
+                    (yourTurn ? Color.yourTurnBackground : Color.brandGreen)
+                        .ignoresSafeArea()
+                    if let fold {
+                        FoldPanes(fold: fold) {
+                            note(position, yourTurn: yourTurn, size: 210)
+                        } bottom: {
+                            controls(stripScale: 1.6)
                         }
-                        .accessibilityLabel("Restart")
-                        Button(action: model.stop) {
-                            Image(systemName: "stop.fill")
-                                .font(.largeTitle)
-                                .frame(width: 88, height: 88)
-                                .foregroundStyle(Color.brandGreen)
-                                .background(Circle().fill(Color.brandCream))
-                        }
-                        .accessibilityLabel("Stop")
+                    } else {
+                        note(position, yourTurn: yourTurn, size: 150)
+                        controls(stripScale: 1)
                     }
-                    .padding(.bottom, 32)
                 }
             }
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+    }
+
+    @ViewBuilder
+    private func note(_ position: Loop.Position?, yourTurn: Bool, size: CGFloat) -> some View {
+        if let note = position?.note {
+            NoteName(pitch: note.pitch, notation: model.notation, transpose: model.transpose, size: size)
+                .foregroundStyle(yourTurn ? Color.brandGold : Color.brandCream)
+                .scaleEffect(pulse(position))
+        }
+    }
+
+    /// The scoring strip at the top, the buttons at the bottom.
+    private func controls(stripScale: CGFloat) -> some View {
+        VStack {
+            if model.midi.isConnected {
+                ResultStrip(result: model.lastResult, name: model.noteText, scale: stripScale)
+                    .padding(.top, 24)
+            }
+            Spacer()
+            HStack(spacing: 48) {
+                Button(action: model.restart) {
+                    Image(systemName: "backward.end.fill")
+                        .font(.largeTitle)
+                        .frame(width: 88, height: 88)
+                        .foregroundStyle(Color.brandCream)
+                        .overlay(Circle().strokeBorder(Color.brandCream, lineWidth: 3))
+                }
+                .accessibilityLabel("Restart")
+                Button(action: model.stop) {
+                    Image(systemName: "stop.fill")
+                        .font(.largeTitle)
+                        .frame(width: 88, height: 88)
+                        .foregroundStyle(Color.brandGreen)
+                        .background(Circle().fill(Color.brandCream))
+                }
+                .accessibilityLabel("Stop")
+            }
+            .padding(.bottom, 32)
+        }
     }
 
     /// A brief swell at each note onset, so that repeated notes are visible.
@@ -71,38 +92,40 @@ private struct ResultStrip: View {
     let result: SegmentResult?
     /// A sounding pitch in the chosen notation.
     let name: (Int) -> String
+    /// Enlarges the whole strip where there's room.
+    let scale: CGFloat
 
-    private let mark: CGFloat = 12
+    private var mark: CGFloat { 12 * scale }
 
     /// Wide enough to show the timing error, narrow enough for 12 notes.
-    private var cell: CGFloat { min(36, 340 / CGFloat(max(result?.notes.count ?? 1, 1))) }
+    private var cell: CGFloat { scale * min(36, 340 / CGFloat(max(result?.notes.count ?? 1, 1))) }
 
     var body: some View {
         VStack(spacing: 2) {
             marks
             if let offset = result?.entryOffsetMs {
                 Text(entry(offset))
-                    .font(.caption)
+                    .font(.system(size: 12 * scale))
                     .foregroundStyle(Color.brandCream.opacity(0.7))
             }
         }
     }
 
     private var marks: some View {
-        HStack(alignment: .top, spacing: 2) {
+        HStack(alignment: .top, spacing: 2 * scale) {
             ForEach(Array((result?.notes ?? []).enumerated()), id: \.offset) { _, note in
                 noteCell(note)
             }
             if let extras = result?.extraNotes, extras > 0 {
                 Text("+\(extras)")
-                    .font(.caption.weight(.bold))
+                    .font(.system(size: 12 * scale, weight: .bold))
                     .foregroundStyle(.red)
-                    .frame(height: mark + 10)
-                    .padding(.leading, 4)
+                    .frame(height: mark + 10 * scale)
+                    .padding(.leading, 4 * scale)
                     .accessibilityLabel("\(extras) extra notes")
             }
         }
-        .frame(height: 44, alignment: .top)
+        .frame(height: 44 * scale, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: result)
     }
 
@@ -116,17 +139,17 @@ private struct ResultStrip: View {
         let range = 3 * note.toleranceMs
         let half = cell / 2 - mark / 2
         let x = note.timingErrorMs.map { CGFloat(max(-1, min(1, $0 / range))) * half } ?? 0
-        return VStack(spacing: 4) {
+        return VStack(spacing: 4 * scale) {
             ZStack {
                 Capsule()
                     .fill(Color.brandCream.opacity(0.12))
-                    .frame(width: half * 2 / 3 + mark, height: mark + 6)
+                    .frame(width: half * 2 / 3 + mark, height: mark + 6 * scale)
                 Rectangle()
                     .fill(Color.brandCream.opacity(0.35))
-                    .frame(width: 1, height: mark + 10)
+                    .frame(width: 1, height: mark + 10 * scale)
                 switch note.outcome {
                 case .missed:
-                    Circle().strokeBorder(.red, lineWidth: 2).frame(width: mark, height: mark)
+                    Circle().strokeBorder(.red, lineWidth: 2 * scale).frame(width: mark, height: mark)
                 case .wrongNote:
                     Circle().fill(.red).frame(width: mark, height: mark).offset(x: x)
                 case .early, .late:
@@ -136,7 +159,7 @@ private struct ResultStrip: View {
                 }
             }
             Text(name(note.expected))
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(.system(size: 13 * scale, weight: .medium, design: .rounded))
                 .foregroundStyle(Color.brandCream.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -151,8 +174,10 @@ private struct NoteName: View {
     let pitch: Int
     let notation: NotationDisplay
     let transpose: Int
+    /// The syllable's point size; the octave and komal/tivra marks scale with it.
+    let size: CGFloat
 
-    private let size: CGFloat = 150
+    private var unit: CGFloat { size / 150 }
 
     var body: some View {
         switch notation {
@@ -164,23 +189,23 @@ private struct NoteName: View {
     private func sargam(_ svara: Pitch.Svara) -> some View {
         // Marks above: tivra line, taar dots. Below: komal line, mandra dots.
         // Their rows always take space so the syllable doesn't move.
-        VStack(spacing: 6) {
-            HStack(spacing: 10) {
-                if svara.isTivra { Capsule().frame(width: 8, height: 36) }
-                ForEach(0..<max(svara.octave, 0), id: \.self) { _ in Circle().frame(width: 18, height: 18) }
+        VStack(spacing: 6 * unit) {
+            HStack(spacing: 10 * unit) {
+                if svara.isTivra { Capsule().frame(width: 8 * unit, height: 36 * unit) }
+                ForEach(0..<max(svara.octave, 0), id: \.self) { _ in Circle().frame(width: 18 * unit, height: 18 * unit) }
             }
-            .frame(height: 36, alignment: .bottom)
+            .frame(height: 36 * unit, alignment: .bottom)
             Text(svara.devanagari)
                 .font(.system(size: size, weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            VStack(spacing: 10) {
-                if svara.isKomal { Capsule().frame(width: 180, height: 8) }
-                HStack(spacing: 10) {
-                    ForEach(0..<max(-svara.octave, 0), id: \.self) { _ in Circle().frame(width: 18, height: 18) }
+            VStack(spacing: 10 * unit) {
+                if svara.isKomal { Capsule().frame(width: 180 * unit, height: 8 * unit) }
+                HStack(spacing: 10 * unit) {
+                    ForEach(0..<max(-svara.octave, 0), id: \.self) { _ in Circle().frame(width: 18 * unit, height: 18 * unit) }
                 }
             }
-            .frame(height: 36, alignment: .top)
+            .frame(height: 36 * unit, alignment: .top)
         }
         .accessibilityElement()
         .accessibilityLabel(spoken(svara))

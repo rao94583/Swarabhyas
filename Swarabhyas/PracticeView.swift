@@ -2,7 +2,7 @@ import SwarabhyasCore
 import SwiftUI
 
 /// The main screen: the exercise list, with the transport and the most-used
-/// controls pinned below it.
+/// controls pinned below it, or with an iPhone Duo open, below the fold.
 struct PracticeView: View {
     @Environment(PracticeModel.self) private var model
     @State private var showingBluetooth = false
@@ -11,11 +11,32 @@ struct PracticeView: View {
         if model.isPlaying {
             PlayingView()
         } else {
-            exerciseList
+            FoldReader { fold in
+                if let fold {
+                    FoldPanes(fold: fold) {
+                        exerciseList(compact: true)
+                    } bottom: {
+                        ControlPanel(compact: false)
+                            .frame(maxHeight: .infinity)
+                            .background(.bar)
+                    }
+                } else {
+                    // Short screens, such as the closed iPhone Duo's, get a
+                    // small title and tighter controls to leave room for the list.
+                    GeometryReader { geometry in
+                        let compact = geometry.size.height < 700
+                        exerciseList(compact: compact)
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                ControlPanel(compact: compact)
+                                    .background(.bar)
+                            }
+                    }
+                }
+            }
         }
     }
 
-    private var exerciseList: some View {
+    private func exerciseList(compact: Bool) -> some View {
         @Bindable var model = model
         return NavigationStack {
             List {
@@ -33,6 +54,7 @@ struct PracticeView: View {
             }
             .listStyle(.plain)
             .navigationTitle("Swarabhyas")
+            .navigationBarTitleDisplayMode(compact ? .inline : .automatic)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -52,9 +74,6 @@ struct PracticeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "slider.horizontal.3") { model.showingSettings = true }
                 }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                ControlPanel()
             }
             .sheet(isPresented: $showingBluetooth) {
                 BluetoothMIDIPanel()
@@ -134,10 +153,11 @@ private struct ExerciseRow: View {
 
 private struct ControlPanel: View {
     @Environment(PracticeModel.self) private var model
+    let compact: Bool
 
     var body: some View {
         @Bindable var model = model
-        VStack(spacing: 14) {
+        VStack(spacing: compact ? 8 : 14) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.selectedTitle)
@@ -183,13 +203,15 @@ private struct ControlPanel: View {
                 .fixedSize()
             }
 
-            HStack(spacing: 16) {
-                VolumeSlider(icon: "music.note", label: "Melody volume", value: $model.melodyVolume)
-                VolumeSlider(icon: "metronome", label: "Metronome volume", value: $model.clickVolume)
+            // Short screens leave the volumes to Settings.
+            if !compact {
+                HStack(spacing: 16) {
+                    VolumeSlider(icon: "music.note", label: "Melody volume", value: $model.melodyVolume)
+                    VolumeSlider(icon: "metronome", label: "Metronome volume", value: $model.clickVolume)
+                }
             }
         }
-        .padding()
-        .background(.bar)
+        .padding(compact ? 12 : 16)
     }
 
     private var transposeLabel: String {
