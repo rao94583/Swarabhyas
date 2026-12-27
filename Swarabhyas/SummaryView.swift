@@ -6,6 +6,9 @@ struct SummaryView: View {
     @Environment(PracticeModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let summary: SessionSummary
+    /// Whether the session is in the progress history: set when it stopped,
+    /// changed by the buttons below.
+    @State private var saved: Bool?
 
     private var stats: SessionStats { summary.stats }
 
@@ -64,6 +67,8 @@ struct SummaryView: View {
                         Text("Clean enough to go a little faster.")
                     }
                 }
+
+                progressSection
             }
             .navigationTitle(summary.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -73,6 +78,36 @@ struct SummaryView: View {
                 }
             }
         }
+    }
+
+    /// Keep the session in the progress history, or leave it out.
+    private var progressSection: some View {
+        let isSaved = saved ?? summary.tracked
+        return Section {
+            if isSaved {
+                Button("Discard this session", systemImage: "trash", role: .destructive) {
+                    model.history.remove(id: summary.record.id)
+                    saved = false
+                }
+            } else {
+                Button("Add to progress", systemImage: "chart.line.uptrend.xyaxis") {
+                    model.history.add(summary.record)
+                    saved = true
+                }
+            }
+        } footer: {
+            let length = summary.record.parts.count > 1
+                ? "The session lasted \(minutes(summary.record.seconds)), over \(summary.record.parts.count) exercises or tempos. "
+                : ""
+            Text(length + (isSaved
+                ? "Saved to your progress."
+                : saved == false ? "Discarded: not counted in your progress." : "Not tracked: not counted in your progress."))
+        }
+    }
+
+    private func minutes(_ seconds: Double) -> String {
+        let minutes = Int((seconds / 60).rounded())
+        return minutes < 1 ? "under a minute" : "\(minutes) min"
     }
 
     private func pitchOffsetAdvice(_ semitones: Int) -> String {
@@ -92,10 +127,7 @@ struct SummaryView: View {
         return rounded == 0 ? "exactly on the beat" : "\(abs(rounded)) ms \(rounded < 0 ? "early" : "late")"
     }
 
-    private var duration: String {
-        let minutes = Int((summary.duration / 60).rounded())
-        return minutes < 1 ? "under a minute" : "\(minutes) min"
-    }
+    private var duration: String { minutes(summary.duration) }
 
     private func describe(_ counts: SessionStats.TransitionStats) -> String {
         var parts: [String] = []

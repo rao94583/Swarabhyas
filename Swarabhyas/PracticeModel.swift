@@ -8,7 +8,18 @@ enum NotationDisplay: String, CaseIterable {
     case sargam, western
 }
 
-/// What is shown after stopping a session in which MIDI notes were scored.
+/// A beat indicator on the playing screen, for when the clicks are hard to
+/// hear over the instrument.
+enum VisualMetronome: String, CaseIterable {
+    case off
+    /// A dot under the note that pulses on each beat.
+    case dot
+    /// The note itself swells on each beat.
+    case note
+}
+
+/// What is shown after stopping a session in which MIDI notes were scored:
+/// the last exercise and tempo played.
 struct SessionSummary: Identifiable {
     let id = UUID()
     let stats: SessionStats
@@ -16,6 +27,10 @@ struct SessionSummary: Identifiable {
     let tempo: Int
     let mode: PracticeMode
     let duration: TimeInterval
+    /// The whole session, from Play to Stop, for the progress history.
+    let record: PracticeRecord
+    /// Whether it was added to the history when it stopped.
+    let tracked: Bool
 }
 
 /// The app's state: what to practice and how. Settings are saved in
@@ -45,6 +60,10 @@ final class PracticeModel {
     var melodyVolume: Double { didSet { save(melodyVolume, .melodyVolume); player.melodyVolume = Float(melodyVolume) } }
     var clickVolume: Double { didSet { save(clickVolume, .clickVolume); player.clickVolume = Float(clickVolume) } }
     var notation: NotationDisplay { didSet { save(notation.rawValue, .notation) } }
+    var visualMetronome: VisualMetronome { didSet { save(visualMetronome.rawValue, .visualMetronome) } }
+    /// Whether a session goes into the progress history when it stops. Can be
+    /// switched while playing; off is for just messing around.
+    var trackProgress: Bool { didSet { save(trackProgress, .trackProgress) } }
     var instrument: Instrument { didSet { save(instrument.rawValue, .instrument); restartIfPlaying() } }
     var subdivisionClicks: Bool { didSet { save(subdivisionClicks, .subdivisionClicks); restartIfPlaying() } }
     /// In call and response, no clicks while you answer, and the answer is
@@ -71,17 +90,36 @@ final class PracticeModel {
 
     let midi = MIDIInput()
     let delayMeasurer = DelayMeasurer()
+    let history: PracticeHistory
+    var showingDashboard = false
 
     @ObservationIgnored private let player = LoopPlayer()
     @ObservationIgnored private let backgroundKeeper = BackgroundKeeper()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var tracker: PerformanceTracker?
     @ObservationIgnored private var session = SessionStats()
-    @ObservationIgnored private var sessionStart = Date()
     @ObservationIgnored private var scoringTask: Task<Void, Never>?
+    /// The session from Play to Stop; each exercise, tempo or mode played in
+    /// it is a part.
+    @ObservationIgnored private var record: PracticeRecord?
+    @ObservationIgnored private var part: PartInfo?
+    @ObservationIgnored private var partStart = Date()
 
-    init(defaults: UserDefaults = .standard) {
+    /// Shorter sessions with nothing scored aren't kept: probably a stray tap.
+    static let minimumTrackedSeconds = 15.0
+
+    private struct PartInfo {
+        var exerciseID: String
+        var title: String
+        var tempo: Int
+        var mode: PracticeMode
+        var relativeTiming: Bool
+        var transpose: Int
+    }
+
+    init(defaults: UserDefaults = .standard, history: PracticeHistory = PracticeHistory()) {
         self.defaults = defaults
+        self.history = history
         ragaID = defaults.string(forKey: Key.raga.rawValue).flatMap { id in
             id == Self.starterID || Raga.all.contains { $0.id == id } ? id : nil
         } ?? Self.starterID
@@ -98,6 +136,8 @@ final class PracticeModel {
         melodyVolume = defaults.object(forKey: Key.melodyVolume.rawValue) as? Double ?? 0.8
         clickVolume = defaults.object(forKey: Key.clickVolume.rawValue) as? Double ?? 0.6
         notation = defaults.string(forKey: Key.notation.rawValue).flatMap(NotationDisplay.init) ?? .sargam
+        visualMetronome = defaults.string(forKey: Key.visualMetronome.rawValue).flatMap(VisualMetronome.init) ?? .off
+        trackProgress = defaults.object(forKey: Key.trackProgress.rawValue) as? Bool ?? true
         keepScreenOn = defaults.object(forKey: Key.keepScreenOn.rawValue) as? Bool ?? true
         listenInBackground = defaults.object(forKey: Key.listenInBackground.rawValue) as? Bool ?? true
         subdivisionClicks = defaults.object(forKey: Key.subdivisionClicks.rawValue) as? Bool ?? true
@@ -154,10 +194,12 @@ final class PracticeModel {
         isPlaying ? stop() : play()
     }
 
+    /// Starts a session, or with one playing, a new part of it.
     func play() {
+        if isPlaying { endPart() } else { beginSession() }
         isPlaying = true
         errorMessage = nil
-        beginSession()
+        beginPart()
         let loop = Loop(exercise: selected, mode: mode)
         Task {
             do {
@@ -221,10 +263,16 @@ final class PracticeModel {
     // MARK: - Scoring
 
     private func beginSession() {
+        record = PracticeRecord(start: .now)
+    }
+
+    private func beginPart() {
         scoringTask?.cancel()
         tracker = nil
         session = SessionStats()
-        sessionStart = .now
+        partStart = .now
+        part = PartInfo(exerciseID: selected.id, title: selectedTitle, tempo: tempo, mode: mode,
+                        relativeTiming: mode == .callAndResponse && relativeEcho, transpose: transpose)
         lastResult = nil
         scoringTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -234,14 +282,36 @@ final class PracticeModel {
         }
     }
 
-    private func endSession() {
+    /// Adds the part just played to the session. Its settings are the ones it
+    /// started with: when a setting changes while playing, the model already
+    /// holds the new value.
+    private func endPart() {
         scoringTask?.cancel()
         scoringTask = nil
         scoreCompletedPhrases()
         tracker = nil
-        if session.notes > 0 {
-            summary = SessionSummary(stats: session, title: selectedTitle, tempo: tempo, mode: mode,
-                                     duration: Date.now.timeIntervalSince(sessionStart))
+        guard let part else { return }
+        self.part = nil
+        let seconds = Date.now.timeIntervalSince(partStart)
+        guard seconds >= 1 || session.notes > 0 else { return }
+        record?.parts.append(PracticeRecord.Part(
+            exerciseID: part.exerciseID, title: part.title, tempo: part.tempo, mode: part.mode,
+            relativeTiming: part.relativeTiming, seconds: seconds,
+            score: PracticeRecord.Score(session, transpose: part.transpose)))
+    }
+
+    private func endSession() {
+        let info = part
+        let seconds = Date.now.timeIntervalSince(partStart)
+        endPart()
+        guard let record else { return }
+        self.record = nil
+        let tracked = trackProgress && !record.parts.isEmpty
+            && (record.seconds >= Self.minimumTrackedSeconds || record.totals.notes > 0)
+        if tracked { history.add(record) }
+        if session.notes > 0, let info {
+            summary = SessionSummary(stats: session, title: info.title, tempo: info.tempo, mode: info.mode,
+                                     duration: seconds, record: record, tracked: tracked)
         }
         session = SessionStats()
     }
@@ -305,6 +375,7 @@ final class PracticeModel {
     private enum Key: String {
         case exercise, tempo, mode, semitones, octaves, melodyVolume, clickVolume, notation, keepScreenOn
         case inputDelayMs, subdivisionClicks, raga, lowestNote, instrument, relativeEcho, listenInBackground
+        case visualMetronome, trackProgress
     }
 
     private func save(_ value: Any?, _ key: Key) {

@@ -14,18 +14,28 @@ struct PlayingView: View {
             TimelineView(.animation) { _ in
                 let position = model.position()
                 let yourTurn = position?.segment.kind == .response
+                let beat = beat(position)
+                let color = yourTurn ? Color.brandGold : Color.brandCream
                 ZStack {
                     (yourTurn ? Color.yourTurnBackground : Color.brandGreen)
                         .ignoresSafeArea()
                     if let fold {
+                        // The dot goes below the fold, where there's room.
                         FoldPanes(fold: fold) {
-                            note(position, yourTurn: yourTurn, size: 210)
+                            note(position, yourTurn: yourTurn, beat: beat, size: 210)
                         } bottom: {
-                            controls(stripScale: 1.6)
+                            controls(stripScale: 1.6) {
+                                if model.visualMetronome == .dot { BeatDot(beat: beat, color: color, size: 40) }
+                            }
                         }
                     } else {
-                        note(position, yourTurn: yourTurn, size: 150)
-                        controls(stripScale: 1)
+                        ZStack {
+                            note(position, yourTurn: yourTurn, beat: beat, size: 150)
+                            if model.visualMetronome == .dot {
+                                BeatDot(beat: beat, color: color, size: 30).offset(y: 160)
+                            }
+                        }
+                        controls(stripScale: 1) { EmptyView() }
                     }
                 }
             }
@@ -35,22 +45,27 @@ struct PlayingView: View {
     }
 
     @ViewBuilder
-    private func note(_ position: Loop.Position?, yourTurn: Bool, size: CGFloat) -> some View {
+    private func note(_ position: Loop.Position?, yourTurn: Bool, beat: Beat, size: CGFloat) -> some View {
         if let note = position?.note {
             NoteName(pitch: note.pitch, notation: model.notation, transpose: model.transpose, size: size)
                 .foregroundStyle(yourTurn ? Color.brandGold : Color.brandCream)
-                .scaleEffect(pulse(position))
+                .scaleEffect(model.visualMetronome == .note ? max(pulse(position), beat.noteScale) : pulse(position))
         }
     }
 
-    /// The scoring strip at the top, the buttons at the bottom.
-    private func controls(stripScale: CGFloat) -> some View {
+    /// The scoring strip at the top, the buttons at the bottom, and
+    /// optionally something between them.
+    private func controls(stripScale: CGFloat, @ViewBuilder middle: () -> some View) -> some View {
         VStack {
             if model.midi.isConnected {
                 ResultStrip(result: model.lastResult, name: model.noteText, scale: stripScale)
                     .padding(.top, 24)
             }
             Spacer()
+            middle()
+            Spacer()
+            TrackingChip()
+                .padding(.bottom, 12)
             HStack(spacing: 48) {
                 Button(action: model.restart) {
                     Image(systemName: "backward.end.fill")
@@ -73,11 +88,73 @@ struct PlayingView: View {
         }
     }
 
+    /// Where the visual metronome is in the beat. It rests where the clicks
+    /// do, in the answers of relative-timing echo mode.
+    private func beat(_ position: Loop.Position?) -> Beat {
+        guard let position, model.visualMetronome != .off,
+              !(model.relativeEcho && position.segment.kind == .response)
+        else { return Beat(strength: 0, accent: false) }
+        let ticks = (position.tick - position.segment.startTick) % ticksPerBeat
+        let beatMs = 60_000 / Double(model.tempo)
+        let ms = Double(ticks) * beatMs / Double(ticksPerBeat)
+        // A quick flash that has faded well before the next beat.
+        let fade = min(220, 0.6 * beatMs)
+        return Beat(strength: max(0, 1 - ms / fade), accent: position.beatInSegment == 0)
+    }
+
     /// A brief swell at each note onset, so that repeated notes are visible.
     private func pulse(_ position: Loop.Position?) -> CGFloat {
         guard let ticks = position?.ticksIntoNote else { return 1 }
         let ms = Double(ticks) * 60_000 / Double(model.tempo * ticksPerBeat)
         return 1 + 0.08 * max(0, 1 - ms / 150)
+    }
+}
+
+/// The visual metronome's state: 1 on the beat, fading to 0 after it.
+/// Accented on the first beat of each phrase and response, like the clicks.
+private struct Beat {
+    var strength: Double
+    var accent: Bool
+
+    /// The note's size in the pulsing-note metronome: a bigger swell than
+    /// at a note onset, so that the beat stands out.
+    var noteScale: CGFloat { 1 + (accent ? 0.22 : 0.15) * strength }
+}
+
+/// The pulsing-dot visual metronome.
+private struct BeatDot: View {
+    let beat: Beat
+    let color: Color
+    let size: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: size, height: size)
+            .scaleEffect(1 + (beat.accent ? 0.7 : 0.45) * beat.strength)
+            .opacity(0.25 + 0.75 * beat.strength)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Shows whether this session will count towards progress, and switches it.
+private struct TrackingChip: View {
+    @Environment(PracticeModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.trackProgress.toggle()
+        } label: {
+            Label(model.trackProgress ? "Tracking" : "Not tracking",
+                  systemImage: model.trackProgress ? "chart.line.uptrend.xyaxis" : "chart.line.flattrend.xyaxis")
+                .font(.footnote.weight(.medium))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .foregroundStyle(Color.brandCream.opacity(model.trackProgress ? 0.9 : 0.55))
+                .overlay(Capsule().strokeBorder(Color.brandCream.opacity(model.trackProgress ? 0.6 : 0.3)))
+        }
+        .accessibilityLabel("Track progress")
+        .accessibilityValue(model.trackProgress ? "On" : "Off")
     }
 }
 

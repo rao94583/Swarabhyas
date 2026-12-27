@@ -71,7 +71,8 @@ struct PracticeView: View {
                     .accessibilityLabel(model.midi.sourceNames.first.map { "Instrument: \($0)" } ?? "Connect instrument")
                     .accessibilityHint("Connect a Bluetooth MIDI instrument to score your playing")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Progress", systemImage: "chart.bar.xaxis") { model.showingDashboard = true }
                     Button("Settings", systemImage: "slider.horizontal.3") { model.showingSettings = true }
                 }
             }
@@ -80,6 +81,9 @@ struct PracticeView: View {
             }
             .sheet(item: $model.summary) { summary in
                 SummaryView(summary: summary)
+            }
+            .sheet(isPresented: $model.showingDashboard) {
+                DashboardView()
             }
             .sheet(isPresented: $model.showingSettings) {
                 SettingsView()
@@ -168,6 +172,7 @@ private struct ControlPanel: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                TrackingToggle(compact: compact)
                 Button(action: model.togglePlay) {
                     Image(systemName: model.isPlaying ? "stop.fill" : "play.fill")
                         .font(.title)
@@ -216,6 +221,33 @@ private struct ControlPanel: View {
 
     private var transposeLabel: String {
         model.transpose == 0 ? "" : " · Sa \(Pitch.name(midi: model.saPitch))"
+    }
+}
+
+/// Whether the next session counts towards progress. Off is for just
+/// messing around.
+struct TrackingToggle: View {
+    @Environment(PracticeModel.self) private var model
+    let compact: Bool
+
+    var body: some View {
+        Button {
+            model.trackProgress.toggle()
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: model.trackProgress ? "chart.line.uptrend.xyaxis" : "chart.line.flattrend.xyaxis")
+                    .font(.title3)
+                Text(model.trackProgress ? "Tracking" : "Not tracking")
+                    .font(.caption2)
+                    .fixedSize()
+            }
+            .frame(minWidth: 64, minHeight: compact ? 44 : 52)
+        }
+        .buttonStyle(.bordered)
+        .tint(model.trackProgress ? .accentColor : .secondary)
+        .accessibilityLabel("Track progress")
+        .accessibilityValue(model.trackProgress ? "On" : "Off")
+        .accessibilityHint("Whether this session counts in the progress dashboard")
     }
 }
 

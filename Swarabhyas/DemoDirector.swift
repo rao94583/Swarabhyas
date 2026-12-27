@@ -13,7 +13,7 @@ final class DemoDirector {
     static func makeModel() -> PracticeModel {
         let defaults = UserDefaults(suiteName: "demo")!
         defaults.removePersistentDomain(forName: "demo")
-        return PracticeModel(defaults: defaults)
+        return PracticeModel(defaults: defaults, history: PracticeHistory(url: nil))
     }
 
     private let model: PracticeModel

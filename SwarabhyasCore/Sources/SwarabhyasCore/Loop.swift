@@ -69,6 +69,8 @@ public struct Loop: Hashable, Sendable {
     /// Where a tick (0 ..< ticks) falls in the loop.
     public struct Position: Hashable, Sendable {
         public var segment: Segment
+        /// The tick itself, within the loop.
+        public var tick: Int
         /// Beat within the segment, from 0.
         public var beatInSegment: Int
         /// The note sounding (or, in a response interval, the note to echo)
@@ -84,7 +86,7 @@ public struct Loop: Hashable, Sendable {
         // In a response interval, point at the corresponding note of the call.
         let noteTick = segment.kind == .response ? tick - (segment.endTick - segment.startTick) : tick
         let note = notes.first { $0.startTick <= noteTick && noteTick < $0.endTick }
-        return Position(segment: segment, beatInSegment: beat, note: note,
+        return Position(segment: segment, tick: tick, beatInSegment: beat, note: note,
                         ticksIntoNote: note.map { noteTick - $0.startTick })
     }
 }

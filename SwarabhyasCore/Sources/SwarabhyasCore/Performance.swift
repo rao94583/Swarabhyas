@@ -339,6 +339,11 @@ public struct SessionStats: Hashable, Sendable {
 
     /// True when the session was clean enough to suggest a faster tempo.
     public var readyForFasterTempo: Bool {
+        Self.isClean(notes: notes, correctPitch: correctPitch, onTime: onTime)
+    }
+
+    /// At least 20 notes, 95% of them right and 85% on time.
+    public static func isClean(notes: Int, correctPitch: Int, onTime: Int) -> Bool {
         notes >= 20 && Double(correctPitch) >= 0.95 * Double(notes) && Double(onTime) >= 0.85 * Double(notes)
     }
 }

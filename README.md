@@ -210,6 +210,26 @@ Sa at F4 they reach mandra Pa. Switching raga keeps the same palta selected.
   lower click between the beats, on every note position: halfway for two
   notes per beat, in thirds for triplets. Without them, half-beat notes in
   a response interval fall between clicks and are hard to place.
+- *Visual metronome* (Settings → Metronome, off by default): a dot under
+  the note that pulses on every beat, or the note itself swelling on the
+  beat (more than at an ordinary note onset). Both pulse harder on the first
+  beat of each phrase or response, like the accented click, and rest with
+  the clicks while you answer in relative-timing echo mode. Like the note
+  display, it follows the audio position.
+- **Progress.** The chart button at the top right opens a dashboard: day
+  streak, practice time per day (2 weeks, a month or 3 months), the share of
+  scored notes right and on time per day, each exercise's time, sessions,
+  latest score and fastest clean tempo (the summary's "try faster"
+  threshold: 20+ notes, 95% right, 85% on time), recurring trouble spots,
+  and the list of sessions. A session runs from Play to Stop; changing
+  exercise, tempo or mode while playing adds a part to it. The *Tracking*
+  button beside Play (and the chip on the playing screen) decides whether
+  it counts: switch it off when just messing around. Sessions under 15 s
+  with nothing scored are dropped as stray taps. The summary after a scored
+  session can discard it (or add an untracked one after all), and any
+  session can be swiped away in the session list. The history is
+  `practice-log.json` in the app's Application Support folder; the summary
+  logic is in `SwarabhyasCore/Sources/SwarabhyasCore/PracticeLog.swift`.
 - *Keep screen on while playing* (default on) stops auto-lock during practice.
   You can still lock the phone, and playback continues in the background.
 - *Listen in the background* (Settings → Instrument, default on) keeps the

@@ -66,8 +66,14 @@ Exercise sets per raga (Bilawal, Yaman, Kafi, Bhairav, Bhairavi, Khamaj, Bhupali
 ## Instrument sounds (requested by owner)
 Melody sound selectable: synthesized tone, or flute, shakuhachi, pan flute, clarinet, shehnai, reed organ, sitar from a bundled subset of the MIT-licensed FluidR3 GM SoundFont, rendered offline with AVAudioUnitSampler into the looped buffer so timing stays sample-accurate. (GarageBand's instruments are not available to other apps.)
 
+## Progress tracking (requested by owner)
+A dashboard of tracked sessions: practice time per day, accuracy (notes right and on time) per day, per-exercise time and fastest clean tempo, recurring trouble spots, and the session list. Tracking is a switch on the main and playing screens, so a session can be played without being tracked. A session can be discarded from its summary or from the session list, which removes it from every statistic. Stored locally as JSON; no account or network.
+
+## Visual metronome (requested by owner)
+Optional, off by default: a dot that pulses on each beat, or the note itself pulsing on the beat. Accented like the clicks, silent where the clicks are, timed from the audio position.
+
 ## Later enhancements (not MVP blockers)
-Custom exercise editor using note names or sargam; scale variants; automatic tempo ramp at loop boundaries; configurable phrase length, rhythmic subdivisions and syncopation; practice history and per-exercise maximum clean tempo; optional lock-screen media controls; export/import exercise JSON. Scoring beyond the section above (e.g. microphone input) awaits owner request.
+Custom exercise editor using note names or sargam; scale variants; automatic tempo ramp at loop boundaries; configurable phrase length, rhythmic subdivisions and syncopation; optional lock-screen media controls; export/import exercise JSON. Scoring beyond the section above (e.g. microphone input) awaits owner request.
 
 ## Implementation sequence
 Create minimal Xcode SwiftUI project and tests; implement model and pure PCM renderer first; test timing; connect AVAudioEngine and audio session; build exercise list and controls; add persistence and background handling; verify on device. Keep README with build/signing instructions. Ask owner before major scope changes. Initial UI style, deployment target, tempo bounds and phrase grouping are proposed defaults, not fixed owner requirements.

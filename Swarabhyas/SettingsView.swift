@@ -85,10 +85,15 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Subdivision clicks", isOn: $model.subdivisionClicks)
+                    Picker("Visual metronome", selection: $model.visualMetronome) {
+                        Text("Off").tag(VisualMetronome.off)
+                        Text("Pulsing dot").tag(VisualMetronome.dot)
+                        Text("Pulsing note").tag(VisualMetronome.note)
+                    }
                 } header: {
                     Text("Metronome")
                 } footer: {
-                    Text("A softer click between the beats, on every note of the exercise: halfway for two notes per beat, in thirds for triplets. Helps keep a steady pulse at slow tempos.")
+                    Text("Subdivision clicks: a softer click between the beats, on every note of the exercise: halfway for two notes per beat, in thirds for triplets. Helps keep a steady pulse at slow tempos. The visual metronome pulses on every beat, more strongly at the start of each phrase, and rests with the clicks during relative-timing answers.")
                 }
 
                 Section("Volume") {
