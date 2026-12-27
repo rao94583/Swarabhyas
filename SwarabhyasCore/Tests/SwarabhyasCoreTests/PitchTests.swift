@@ -52,6 +52,20 @@ struct PitchTests {
         #expect(Pitch.devanagari(midi: 55) == "प\u{093C}")
         #expect(Pitch.devanagari(midi: 59) == "न\u{093C}ि")
         #expect(Pitch.svara(midi: 70).devanagari == "नि")
+        // Taar komal and tivra: the dot comes before the line.
+        #expect(Pitch.devanagari(midi: 75) == "ग\u{0902}\u{0952}")
+        #expect(Pitch.devanagari(midi: 78) == "म\u{0902}\u{0951}")
+        #expect(Pitch.devanagari(midi: 82) == "नि\u{0902}\u{0952}")
+        #expect(Pitch.devanagari(midi: 56) == "ध\u{093C}\u{0952}")
+    }
+
+    /// Pakads moved up an octave for the instrument's range still fit
+    /// within one dot either way, which is all the inline names can show.
+    @Test func pakadsStayWithinOneOctaveMark() {
+        for raga in Raga.all {
+            let pitches = Exercise.pakad(raga).phrases.flatMap(\.events).compactMap(\.pitch)
+            #expect(pitches.allSatisfy { (48..<84).contains($0) }, "\(raga.id)")
+        }
     }
 
     @Test func svaras() {

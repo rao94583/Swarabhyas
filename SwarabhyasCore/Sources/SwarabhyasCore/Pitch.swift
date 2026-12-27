@@ -81,11 +81,14 @@ public enum Pitch {
             "Sa": ("स", "ा"), "Re": ("र", "े"), "Ga": ("ग", ""), "Ma": ("म", ""),
             "Pa": ("प", ""), "Dha": ("ध", ""), "Ni": ("न", "ि"),
         ][svara.syllable]!
+        // Marks in the order Devanagari shaping expects: nukta, vowel sign,
+        // anusvara, then the stress signs. A stress sign before the anusvara
+        // shows as a dotted circle (taar komal Ga, ग॒ं).
         return consonant
             + String(repeating: "\u{093C}", count: max(-svara.octave, 0))
             + vowel
-            + (svara.isKomal ? "\u{0952}" : svara.isTivra ? "\u{0951}" : "")
             + String(repeating: "\u{0902}", count: max(svara.octave, 0))
+            + (svara.isKomal ? "\u{0952}" : svara.isTivra ? "\u{0951}" : "")
     }
 
     private static func mod(_ a: Int, _ n: Int) -> Int { ((a % n) + n) % n }
